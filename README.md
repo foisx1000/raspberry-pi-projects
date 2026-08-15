@@ -3,5 +3,5 @@ Various RPi projects, settings, scripts, etc
 
 One folder per project. See each folder's `README.md` for details.
 
-- [Video Kiosk](Video%20Kiosk/README.md) — plays one video on a seamless loop at boot,
-  survives being unplugged.
+- [Seamless-loop Single Video Kiosk](Seamless-loop%20Single%20Video%20Kiosk/README.md) — plays
+  one video on an endless loop at boot, with no gap where it repeats.

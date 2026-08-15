@@ -1,6 +1,6 @@
-# Video Kiosk
+# Seamless-loop Single Video Kiosk
 
-Plays a video on an endless loop at boot, on a Raspberry Pi with the desktop.
+Plays one video on an endless loop at boot, with no gap or flicker where it repeats.
 
 ffmpeg repeats the file into a pipe and VLC plays that pipe, so the player never
 reaches the end of the file and the loop has no gap.

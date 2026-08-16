@@ -5,6 +5,7 @@
 #   ./service.sh uninstall   remove them
 #   ./service.sh start
 #   ./service.sh stop
+#   ./service.sh log         show the log, newest last
 
 set -e
 
@@ -17,16 +18,16 @@ TRIGGER=/etc/triggerhappy/triggers.d/$NAME.conf
 # Check the command before asking for a password, so a typo does not make you
 # authenticate first only to be told it was wrong.
 case "${1:-}" in
-	install | uninstall | start | stop) ;;
+	install | uninstall | start | stop | log) ;;
 	*)
-		echo "Usage: $0 install|uninstall|start|stop" >&2
+		echo "Usage: $0 install|uninstall|start|stop|log" >&2
 		exit 1
 		;;
 esac
 
-# All four need root, so ask once here rather than have you remember which do.
-# Re-runs this same script under sudo.
-if [ "$(id -u)" -ne 0 ]; then
+# Everything except reading the log needs root, so ask once here rather than
+# have you remember which does. Re-runs this same script under sudo.
+if [ "$1" != "log" ] && [ "$(id -u)" -ne 0 ]; then
 	exec sudo "$0" "$@"
 fi
 
@@ -121,5 +122,10 @@ case "$1" in
 	stop)
 		systemctl stop "$NAME"
 		echo "Stopped."
+		;;
+	log)
+		# -b is this boot only, which is usually what you want. Drop it to see
+		# further back, and add -f to follow as it happens.
+		journalctl -u "$NAME" -b --no-pager
 		;;
 esac

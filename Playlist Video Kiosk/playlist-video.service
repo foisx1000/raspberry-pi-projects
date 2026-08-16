@@ -1,0 +1,14 @@
+[Unit]
+Description=Playlist Video Player
+After=network.target sound.target
+
+[Service]
+ExecStart=/home/pi/playlist-video.sh
+ExecStop=/bin/sh -c "pkill -9 vlc || true"
+Restart=on-failure
+RestartSec=3
+User=pi
+SuccessExitStatus=0
+
+[Install]
+WantedBy=multi-user.target

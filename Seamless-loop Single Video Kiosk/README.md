@@ -24,6 +24,7 @@ asks for it when it needs it.
 | `./service.sh uninstall` | Removes both |
 | `./service.sh start` | Starts it now |
 | `./service.sh stop` | Stops it |
+| `./service.sh log` | Shows the log for this boot |
 
 ## Boot mode
 
@@ -55,6 +56,25 @@ service points at it, and moving or deleting it breaks the kiosk.
 To change the video path, edit `VIDEO_FILE` at the top of `kiosk-video.sh` and restart.
 
 Logs: `journalctl -u kiosk-video -b`
+
+## Sound
+
+Two settings at the top of `kiosk-video.sh`. Uncomment the output you want:
+
+```bash
+AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
+#AUDIO_DEVICE="plughw:CARD=vc4hdmi,DEV=0"      # the HDMI cable
+```
+
+`VOLUME` (default `100%`) is applied before playing. The headphone jack sits around 78%
+from cold, about 20 dB down, which sounds far too quiet.
+
+**There is no automatic switching.** The jack and HDMI are separate sound cards, so the
+sound goes to whichever one is set here whether or not anything is plugged in. Plugging
+headphones in does not move it.
+
+Sound is pinned to ALSA on purpose: left to itself VLC tries PulseAudio, which a system
+service cannot reach because it has no desktop session, and then plays silently.
 
 ## Stopping it from the Pi itself
 

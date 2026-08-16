@@ -4,8 +4,17 @@ set -e  # exit on any unexpected error
 # ==========================
 # Configuration
 # ==========================
-VIDEO_FILE="/home/pi/video-loop/myvideo.mp4"
+# Video to play. Just the file name if it sits next to this script, or a full
+# path starting with / if it lives somewhere else.
+VIDEO_FILE="myvideo.mp4"
 PIPE_FILE="/tmp/video.pipe"
+
+# A bare file name is taken as being next to this script, so renaming the
+# folder cannot break it
+case "$VIDEO_FILE" in
+    /*) ;;
+    *) VIDEO_FILE="$(cd "$(dirname "$0")" && pwd)/$VIDEO_FILE" ;;
+esac
 
 # Sound device to use and volume
 AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
@@ -66,6 +75,13 @@ fi
 echo "[KIOSK] Creating new named pipe..."
 mkfifo "$PIPE_FILE"
 
+# Hold the pipe open for as long as this script runs, and never read from it.
+# A pipe dies as soon as its last reader closes, taking ffmpeg with it. VLC
+# opens the file once to read its details, closes it, then opens it again to
+# play, and that gap is enough to kill ffmpeg. Nothing is read here, so the
+# player still gets every byte.
+exec 3<> "$PIPE_FILE"
+
 # ==========================
 # Kill previous instances
 # ==========================
@@ -86,8 +102,8 @@ sleep 4
 # Launch VLC reading the pipe
 # ==========================
 echo "[KIOSK] Launching VLC..."
-# Sound is pinned to ALSA. Left to itself VLC tries PulseAudio, which is not
-# reachable from a system service because there is no desktop session, and then
-# plays silently. It worked before this was a service because a desktop session
-# was running.
-cvlc --fullscreen --no-video-title-show --aout=alsa --alsa-audio-device="$AUDIO_DEVICE" "$PIPE_FILE"
+# --no-auto-preparse stops VLC opening the pipe first just to read its details.
+# --aout=alsa because VLC otherwise tries PulseAudio, which a service cannot
+# reach without a desktop session, and then plays silently.
+cvlc --fullscreen --no-video-title-show --no-auto-preparse \
+     --aout=alsa --alsa-audio-device="$AUDIO_DEVICE" "$PIPE_FILE"

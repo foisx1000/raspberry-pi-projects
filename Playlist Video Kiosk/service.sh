@@ -5,7 +5,13 @@
 #   ./service.sh uninstall   remove them
 #   ./service.sh start
 #   ./service.sh stop
+#   ./service.sh restart
 #   ./service.sh log         show the log, newest last
+#   ./service.sh readonly    stop the SD card being written to, so the plug
+#                            can be pulled without damaging the system
+#   ./service.sh writable    undo that, so changes stick again
+#
+# Each also answers to a few other names: delete/remove, run/play, logs.
 
 set -e
 
@@ -18,20 +24,27 @@ TRIGGER=/etc/triggerhappy/triggers.d/$NAME.conf
 # Check the command before asking for a password, so a typo does not make you
 # authenticate first only to be told it was wrong.
 case "${1:-}" in
-	install | uninstall | start | stop | log) ;;
+	install | setup) CMD=install ;;
+	uninstall | delete | remove) CMD=uninstall ;;
+	start | run | play) CMD=start ;;
+	stop | halt) CMD=stop ;;
+	restart | reload) CMD=restart ;;
+	log | logs) CMD=log ;;
+	readonly | protect | lock) CMD=readonly ;;
+	writable | unprotect | unlock) CMD=writable ;;
 	*)
-		echo "Usage: $0 install|uninstall|start|stop|log" >&2
+		echo "Usage: $0 install|uninstall|start|stop|restart|log|readonly|writable" >&2
 		exit 1
 		;;
 esac
 
 # Everything except reading the log needs root, so ask once here rather than
 # have you remember which does. Re-runs this same script under sudo.
-if [ "$1" != "log" ] && [ "$(id -u)" -ne 0 ]; then
+if [ "$CMD" != "log" ] && [ "$(id -u)" -ne 0 ]; then
 	exec sudo "$0" "$@"
 fi
 
-case "$1" in
+case "$CMD" in
 	install)
 		for cmd in cvlc; do
 			if ! command -v "$cmd" >/dev/null; then
@@ -44,7 +57,9 @@ case "$1" in
 		# stay where it is. The unit is generated rather than copied, because
 		# the one in this folder points at a fixed path and this has to point
 		# at wherever the folder actually sits. Only the ExecStart line differs.
-		chmod +x "$HERE/playlist-video.sh"
+		# Both, in case the folder arrived from Windows without the bit,
+		# and this was run as "bash service.sh"
+		chmod +x "$HERE/playlist-video.sh" "$HERE/service.sh"
 		sed "s|^ExecStart=.*|ExecStart=$HERE/playlist-video.sh|" "$HERE/playlist-video.service" > "$UNIT"
 		chmod 644 "$UNIT"
 
@@ -123,9 +138,28 @@ case "$1" in
 		systemctl stop "$NAME"
 		echo "Stopped."
 		;;
+	restart)
+		systemctl restart "$NAME"
+		systemctl --no-pager status "$NAME" | head -5
+		;;
 	log)
 		# -b is this boot only, which is usually what you want. Drop it to see
 		# further back, and add -f to follow as it happens.
 		journalctl -u "$NAME" -b --no-pager
+		;;
+	readonly)
+		# One call covers the overlay and write-protecting the boot partition.
+		raspi-config nonint do_overlayfs 0
+		echo "Read-only is on, from the next reboot."
+		echo "The SD card stops being written to, so the plug can be pulled safely."
+		echo "Anything you change from then on is forgotten at the next boot."
+		echo
+		echo "To make changes later:"
+		echo "    ./service.sh writable   then reboot, change things,"
+		echo "    ./service.sh readonly   then reboot again"
+		;;
+	writable)
+		raspi-config nonint do_overlayfs 1
+		echo "Read-only is off, from the next reboot. Changes will stick again."
 		;;
 esac

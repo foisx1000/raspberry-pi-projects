@@ -24,7 +24,35 @@ asks for it when it needs it.
 | `./service.sh uninstall` | Removes both |
 | `./service.sh start` | Starts it now |
 | `./service.sh stop` | Stops it |
+| `./service.sh restart` | Stops then starts it |
 | `./service.sh log` | Shows the log for this boot |
+| `./service.sh readonly` | Stops the SD card being written to |
+| `./service.sh writable` | Undoes that |
+
+Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `logs`,
+`lock`/`protect` and `unlock`/`unprotect`.
+
+## Surviving the plug being pulled
+
+```bash
+./service.sh readonly
+sudo reboot
+```
+
+The system now runs from a read-only SD card with changes held in memory, so pulling the
+plug cannot corrupt it. It also write-protects the boot partition.
+
+The catch: nothing you change afterwards survives a reboot. To make changes:
+
+```bash
+./service.sh writable
+sudo reboot
+# change things, swap the video, whatever
+./service.sh readonly
+sudo reboot
+```
+
+Worth a label on the Pi, because a change that quietly disappears is confusing.
 
 ## Boot mode
 

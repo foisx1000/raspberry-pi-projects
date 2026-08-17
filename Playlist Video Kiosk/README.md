@@ -26,12 +26,29 @@ it.
 | `./manage.sh start` | Starts it now |
 | `./manage.sh stop` | Stops it |
 | `./manage.sh restart` | Stops then starts it |
+| `./manage.sh status` | Is it playing, and is the board happy |
 | `./manage.sh log` | Shows the log for this boot |
 | `./manage.sh readonly` | Stops the SD card being written to |
 | `./manage.sh writable` | Undoes that |
 
 Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `logs`,
-`lock`/`protect` and `unlock`/`unprotect`.
+`info`, `lock`/`protect` and `unlock`/`unprotect`.
+
+`status` is the one to reach for over SSH. It answers **PLAYING** or **NOT PLAYING**
+by checking that the player actually holds the screen, not by guessing from CPU load:
+
+```text
+PLAYING
+  service   active, enabled at boot
+  vlc       running, 48.9% cpu, screen: yes
+  now       2014-08-01 09-13-23 Oiseaux roche.m2ts
+  videos    25 in /home/pi/playlist/videos
+  order     off
+  board     49.4'C, no throttling or power trouble since boot
+```
+
+`now` is the video playing at that moment. VLC keeps the file it is playing open, so
+this reads it from `/proc` rather than needing a control interface on the player.
 
 ## Surviving the plug being pulled
 

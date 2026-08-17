@@ -6,6 +6,7 @@
 #   ./manage.sh start
 #   ./manage.sh stop
 #   ./manage.sh restart
+#   ./manage.sh status      is it playing, and is the board happy
 #   ./manage.sh log         show the log, newest last
 #   ./manage.sh readonly    stop the SD card being written to, so the plug
 #                            can be pulled without damaging the system
@@ -30,19 +31,36 @@ case "${1:-}" in
 	stop | halt) CMD=stop ;;
 	restart | reload) CMD=restart ;;
 	log | logs) CMD=log ;;
+	status | info) CMD=status ;;
 	readonly | protect | lock) CMD=readonly ;;
 	writable | unprotect | unlock) CMD=writable ;;
 	*)
-		echo "Usage: $0 install|uninstall|start|stop|restart|log|readonly|writable" >&2
+		echo "Usage: $0 install|uninstall|start|stop|restart|log|status|readonly|writable" >&2
 		exit 1
 		;;
 esac
 
 # Everything except reading the log needs root, so ask once here rather than
 # have you remember which does. Re-runs this same script under sudo.
-if [ "$CMD" != "log" ] && [ "$(id -u)" -ne 0 ]; then
+if [ "$CMD" != "log" ] && [ "$CMD" != "status" ] && [ "$(id -u)" -ne 0 ]; then
 	exec sudo "$0" "$@"
 fi
+
+# Temperature, and whether the board has been struggling. Used by status.
+status_board() {
+	command -v vcgencmd >/dev/null || return 0
+	FLAGS=$(($(vcgencmd get_throttled | cut -d= -f2)))
+	if [ "$FLAGS" -eq 0 ]; then
+		echo "  board     $(vcgencmd measure_temp | cut -d= -f2), no throttling or power trouble since boot"
+	else
+		echo "  board     $(vcgencmd measure_temp | cut -d= -f2)"
+		[ $((FLAGS & 0x1)) -ne 0 ] && echo "            UNDER-VOLTAGE right now, check the power supply"
+		[ $((FLAGS & 0x4)) -ne 0 ] && echo "            THROTTLED right now, too hot"
+		[ $((FLAGS & 0x10000)) -ne 0 ] && echo "            under-voltage has happened since boot"
+		[ $((FLAGS & 0x40000)) -ne 0 ] && echo "            throttling has happened since boot"
+	fi
+	return 0
+}
 
 case "$CMD" in
 	install)
@@ -141,6 +159,36 @@ case "$CMD" in
 	restart)
 		systemctl restart "$NAME"
 		systemctl --no-pager status "$NAME" | head -5
+		;;
+	status)
+		# Playing or not is judged by VLC holding the screen (a /dev/dri
+		# handle), not by CPU load, which varies with the video.
+		VLC_PID=$(pgrep -x vlc | head -1)
+		FF_PID=$(pgrep -x ffmpeg | head -1)
+		SCREEN=no
+		if [ -n "$VLC_PID" ] && ls -l "/proc/$VLC_PID/fd" 2>/dev/null | grep -q /dev/dri; then
+			SCREEN=yes
+		fi
+
+		if [ -n "$VLC_PID" ] && [ -n "$FF_PID" ] && [ "$SCREEN" = "yes" ]; then
+			echo "PLAYING"
+		else
+			echo "NOT PLAYING"
+		fi
+
+		echo "  service   $(systemctl is-active "$NAME" 2>&1), $(systemctl is-enabled "$NAME" 2>&1) at boot"
+		if [ -n "$FF_PID" ]; then
+			echo "  ffmpeg    running, $(ps -o pcpu= -p "$FF_PID" | tr -d ' ')% cpu"
+		else
+			echo "  ffmpeg    not running, so nothing is feeding the player"
+		fi
+		if [ -n "$VLC_PID" ]; then
+			echo "  vlc       running, $(ps -o pcpu= -p "$VLC_PID" | tr -d ' ')% cpu, screen: $SCREEN"
+		else
+			echo "  vlc       not running"
+		fi
+		echo "  video     $(grep -E '^VIDEO_FILE=' "$HERE/kiosk-video.sh" | cut -d'"' -f2)"
+		status_board
 		;;
 	log)
 		# -b is this boot only, which is usually what you want. Drop it to see

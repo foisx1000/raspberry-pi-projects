@@ -10,9 +10,9 @@ reaches the end of the file and the loop has no gap.
 Put your video at `/home/pi/video-loop/myvideo.mp4`, then:
 
 ```bash
-chmod +x service.sh
-./service.sh install
-./service.sh start
+chmod +x manage.sh
+./manage.sh install
+./manage.sh start
 ```
 
 It starts automatically at every boot from then on. No need for `sudo` — the script
@@ -20,14 +20,14 @@ asks for it when it needs it.
 
 | Command | Does |
 | --- | --- |
-| `./service.sh install` | Installs the script and service, enables it at boot |
-| `./service.sh uninstall` | Removes both |
-| `./service.sh start` | Starts it now |
-| `./service.sh stop` | Stops it |
-| `./service.sh restart` | Stops then starts it |
-| `./service.sh log` | Shows the log for this boot |
-| `./service.sh readonly` | Stops the SD card being written to |
-| `./service.sh writable` | Undoes that |
+| `./manage.sh install` | Installs the script and service, enables it at boot |
+| `./manage.sh uninstall` | Removes both |
+| `./manage.sh start` | Starts it now |
+| `./manage.sh stop` | Stops it |
+| `./manage.sh restart` | Stops then starts it |
+| `./manage.sh log` | Shows the log for this boot |
+| `./manage.sh readonly` | Stops the SD card being written to |
+| `./manage.sh writable` | Undoes that |
 
 Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `logs`,
 `lock`/`protect` and `unlock`/`unprotect`.
@@ -35,7 +35,7 @@ Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `l
 ## Surviving the plug being pulled
 
 ```bash
-./service.sh readonly
+./manage.sh readonly
 sudo reboot
 ```
 
@@ -45,10 +45,10 @@ plug cannot corrupt it. It also write-protects the boot partition.
 The catch: nothing you change afterwards survives a reboot. To make changes:
 
 ```bash
-./service.sh writable
+./manage.sh writable
 sudo reboot
 # change things, swap the video, whatever
-./service.sh readonly
+./manage.sh readonly
 sudo reboot
 ```
 
@@ -78,7 +78,7 @@ still in the file) rather than the menu above, where `B2` means desktop. Setting
 from an old guide would boot you to the desktop and the video would not start.
 
 **The kiosk runs from this folder.** `kiosk-video.sh` is not copied anywhere, so editing
-it takes effect on the next `./service.sh start`. Keep the folder where it is: the
+it takes effect on the next `./manage.sh start`. Keep the folder where it is: the
 service points at it, and moving or deleting it breaks the kiosk.
 
 To change the video path, edit `VIDEO_FILE` at the top of `kiosk-video.sh` and restart.
@@ -107,7 +107,7 @@ service cannot reach because it has no desktop session, and then plays silently.
 ## Stopping it from the Pi itself
 
 **Press ESC, Q or Ctrl+C on the keyboard plugged into the Pi.** The video stops and you
-get the login prompt. Start it again with `./service.sh start`, or just reboot.
+get the login prompt. Start it again with `./manage.sh start`, or just reboot.
 
 This works through `triggerhappy`, a small daemon that watches the keyboard devices
 directly rather than going through the screen or a terminal — which is why it works when
@@ -119,7 +119,7 @@ keys do nothing, so this only bites if you restart the kiosk and then keep typin
 Pi's own keyboard.
 
 Keys are listed in `kiosk-video.trigger`, one per line. Delete any you do not want, add
-others using the kernel's names (`KEY_F12`, `KEY_SPACE`), then run `./service.sh install`
+others using the kernel's names (`KEY_F12`, `KEY_SPACE`), then run `./manage.sh install`
 again. Leave no blank lines in that file — `thd` logs a parse error for each one.
 
 ## Files
@@ -129,4 +129,4 @@ again. Leave no blank lines in that file — `thd` logs a parse error for each o
 | `kiosk-video.sh` | Runs ffmpeg and VLC. Runs from here, not copied. |
 | `kiosk-video.service` | Template for the unit. `install` writes it to `/etc/systemd/system/` with `ExecStart` pointing here. |
 | `kiosk-video.trigger` | Which key stops the video. Installed to `/etc/triggerhappy/triggers.d/`. |
-| `service.sh` | Install, uninstall, start, stop. |
+| `manage.sh` | Install, uninstall, start, stop. |

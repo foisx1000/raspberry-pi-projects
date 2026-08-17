@@ -1,15 +1,15 @@
 #!/bin/bash
-# Manages the kiosk video service. Asks for sudo itself when it needs it.
+# Manages this project: its service, and the machine settings it needs. Asks for sudo itself when it needs it.
 #
-#   ./service.sh install     copy the script and service into place, enable at boot
-#   ./service.sh uninstall   remove them
-#   ./service.sh start
-#   ./service.sh stop
-#   ./service.sh restart
-#   ./service.sh log         show the log, newest last
-#   ./service.sh readonly    stop the SD card being written to, so the plug
+#   ./manage.sh install     copy the script and service into place, enable at boot
+#   ./manage.sh uninstall   remove them
+#   ./manage.sh start
+#   ./manage.sh stop
+#   ./manage.sh restart
+#   ./manage.sh log         show the log, newest last
+#   ./manage.sh readonly    stop the SD card being written to, so the plug
 #                            can be pulled without damaging the system
-#   ./service.sh writable    undo that, so changes stick again
+#   ./manage.sh writable    undo that, so changes stick again
 #
 # Each also answers to a few other names: delete/remove, run/play, logs.
 
@@ -58,8 +58,8 @@ case "$CMD" in
 		# the one in this folder points at a fixed path and this has to point
 		# at wherever the folder actually sits. Only the ExecStart line differs.
 		# Both, in case the folder arrived from Windows without the bit,
-		# and this was run as "bash service.sh"
-		chmod +x "$HERE/kiosk-video.sh" "$HERE/service.sh"
+		# and this was run as "bash manage.sh"
+		chmod +x "$HERE/kiosk-video.sh" "$HERE/manage.sh"
 		sed "s|^ExecStart=.*|ExecStart=$HERE/kiosk-video.sh|" "$HERE/kiosk-video.service" > "$UNIT"
 		chmod 644 "$UNIT"
 
@@ -92,7 +92,7 @@ case "$CMD" in
 		systemctl restart triggerhappy
 		echo "Installed, running from $HERE"
 		echo "Leave the folder where it is, or the service will not find it."
-		echo "Start it with: ./service.sh start"
+		echo "Start it with: ./manage.sh start"
 		echo "Press ESC, Q or Ctrl+C on the Pi's keyboard to stop the video."
 
 		# The video needs the console. Booting to the desktop leaves the
@@ -155,8 +155,8 @@ case "$CMD" in
 		echo "Anything you change from then on is forgotten at the next boot."
 		echo
 		echo "To make changes later:"
-		echo "    ./service.sh writable   then reboot, change things,"
-		echo "    ./service.sh readonly   then reboot again"
+		echo "    ./manage.sh writable   then reboot, change things,"
+		echo "    ./manage.sh readonly   then reboot again"
 		;;
 	writable)
 		raspi-config nonint do_overlayfs 1

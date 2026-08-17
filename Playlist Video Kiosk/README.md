@@ -11,9 +11,9 @@ For one video repeating with no gap, use
 Put your videos in `videos/`, then:
 
 ```bash
-chmod +x service.sh
-./service.sh install
-./service.sh start
+chmod +x manage.sh
+./manage.sh install
+./manage.sh start
 ```
 
 It starts at every boot from then on. No `sudo` needed — the script asks when it needs
@@ -21,14 +21,14 @@ it.
 
 | Command | Does |
 | --- | --- |
-| `./service.sh install` | Installs the service, enables it at boot |
-| `./service.sh uninstall` | Removes it |
-| `./service.sh start` | Starts it now |
-| `./service.sh stop` | Stops it |
-| `./service.sh restart` | Stops then starts it |
-| `./service.sh log` | Shows the log for this boot |
-| `./service.sh readonly` | Stops the SD card being written to |
-| `./service.sh writable` | Undoes that |
+| `./manage.sh install` | Installs the service, enables it at boot |
+| `./manage.sh uninstall` | Removes it |
+| `./manage.sh start` | Starts it now |
+| `./manage.sh stop` | Stops it |
+| `./manage.sh restart` | Stops then starts it |
+| `./manage.sh log` | Shows the log for this boot |
+| `./manage.sh readonly` | Stops the SD card being written to |
+| `./manage.sh writable` | Undoes that |
 
 Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `logs`,
 `lock`/`protect` and `unlock`/`unprotect`.
@@ -36,7 +36,7 @@ Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `l
 ## Surviving the plug being pulled
 
 ```bash
-./service.sh readonly
+./manage.sh readonly
 sudo reboot
 ```
 
@@ -46,10 +46,10 @@ plug cannot corrupt it. It also write-protects the boot partition.
 The catch: nothing you change afterwards survives a reboot. To make changes:
 
 ```bash
-./service.sh writable
+./manage.sh writable
 sudo reboot
 # change things, swap the video, whatever
-./service.sh readonly
+./manage.sh readonly
 sudo reboot
 ```
 
@@ -102,7 +102,7 @@ sudo raspi-config nonint do_boot_target B1
 
 ## Stopping it from the Pi
 
-**Press ESC, Q or Ctrl+C on the Pi's keyboard.** Start again with `./service.sh start`.
+**Press ESC, Q or Ctrl+C on the Pi's keyboard.** Start again with `./manage.sh start`.
 
 Keys are listed in `playlist-video.trigger`. No blank lines in that file — `thd` logs a
 parse error for each one.
@@ -119,4 +119,4 @@ Logs: `journalctl -u playlist-video -b`
 | `playlist-video.sh` | Finds the videos and plays them |
 | `playlist-video.service` | Unit template; `install` points `ExecStart` here |
 | `playlist-video.trigger` | Which keys stop playback |
-| `service.sh` | Install, uninstall, start, stop |
+| `manage.sh` | Install, start, stop, read-only, and the rest |

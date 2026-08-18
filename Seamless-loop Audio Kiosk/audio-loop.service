@@ -1,0 +1,14 @@
+[Unit]
+Description=Seamless Audio Loop
+After=network.target sound.target
+
+[Service]
+ExecStart=/path/to/audio-loop.sh
+ExecStop=/bin/sh -c "pkill -9 ffmpeg || true; pkill -9 vlc || true"
+Restart=on-failure
+RestartSec=3
+User=pi
+SuccessExitStatus=0
+
+[Install]
+WantedBy=multi-user.target

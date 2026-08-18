@@ -7,3 +7,5 @@ One folder per project. See each folder's `README.md` for details.
   one video on an endless loop at boot, with no gap where it repeats.
 - [Playlist Video Kiosk](Playlist%20Video%20Kiosk/README.md) — plays every video in a
   folder in turn, in order or shuffled.
+- [Seamless-loop Audio Kiosk](Seamless-loop%20Audio%20Kiosk/README.md) — plays one sound
+  on an endless loop at boot, with no click where it repeats.

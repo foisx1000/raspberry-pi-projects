@@ -9,10 +9,12 @@ set -u  # error on undefined variables
 # shuffle  shuffle the folder, play each once, then shuffle again
 RANDOM_MODE="off"
 
-# Sound device to use and volume
+# Sound device to use, and how loud to turn it up. 0dB is unity; -1dB leaves a
+# little room for peaks that land between samples and reconstruct louder than
+# the file itself. Never 100%, which is +4dB and badly clips loud material.
 AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
 #AUDIO_DEVICE="plughw:CARD=vc4hdmi,DEV=0"      # the HDMI cable
-VOLUME="100%"
+VOLUME="-1dB"
 
 # How many videos random mode lines up before picking again
 RANDOM_BATCH=50
@@ -56,7 +58,7 @@ echo "[KIOSK] Sound to: $AUDIO_DEVICE"
 AUDIO_CARD=${AUDIO_DEVICE#*CARD=}
 AUDIO_CARD=${AUDIO_CARD%%,*}
 if [ -n "$AUDIO_CARD" ]; then
-    if amixer -c "$AUDIO_CARD" sset PCM "$VOLUME" >/dev/null 2>&1; then
+    if amixer -c "$AUDIO_CARD" -- sset PCM "$VOLUME" >/dev/null 2>&1; then
         echo "[KIOSK] Volume set to $VOLUME on card $AUDIO_CARD"
     else
         echo "[KIOSK] Could not set the volume on card $AUDIO_CARD" >&2

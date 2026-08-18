@@ -107,8 +107,11 @@ AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
 #AUDIO_DEVICE="plughw:CARD=vc4hdmi,DEV=0"      # the HDMI cable
 ```
 
-`VOLUME` (default `100%`) is applied before playing. The headphone jack sits around 78%
-from cold, about 20 dB down, which sounds far too quiet.
+`VOLUME` (default `-1dB`) is applied before playing. Set it in dB, not percent: on this
+card `100%` is **+4 dB**, which clips anything mastered near full scale — `0dB` is unity
+and `-1dB` leaves a little room for peaks that land between samples and reconstruct
+louder than the file itself. From cold the jack sits near 78%, about 20 dB down, which
+is why it sounds far too quiet untouched.
 
 **There is no automatic switching.** The jack and HDMI are separate sound cards, so the
 sound goes to whichever one is set here whether or not anything is plugged in. Plugging

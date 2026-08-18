@@ -9,12 +9,15 @@ set -u  # error on undefined variables
 # shuffle  shuffle the folder, play each once, then shuffle again
 RANDOM_MODE="off"
 
-# Sound device to use, and how loud to turn it up. 0dB is unity; -1dB leaves a
-# little room for peaks that land between samples and reconstruct louder than
-# the file itself. Never 100%, which is +4dB and badly clips loud material.
+# Sound device to use
 AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
 #AUDIO_DEVICE="plughw:CARD=vc4hdmi,DEV=0"      # the HDMI cable
-VOLUME="-1dB"
+
+# How loud, on the same scale as the desktop volume slider.
+# 1.0 is NOT the loudest clean setting: on this card it is +4 dB, which clips
+# anything mastered near full scale. 0.85 is about unity; 0.83 leaves a little
+# room for peaks that land between samples.
+VOLUME="0.83"
 
 # How many videos random mode lines up before picking again
 RANDOM_BATCH=50
@@ -54,15 +57,23 @@ echo "[KIOSK] Sound to: $AUDIO_DEVICE"
 
 # ==========================
 # Set volume
+# At boot this can run before WirePlumber has found the sound card, so keep
+# asking for a few seconds rather than giving up at once.
 # ==========================
-AUDIO_CARD=${AUDIO_DEVICE#*CARD=}
-AUDIO_CARD=${AUDIO_CARD%%,*}
-if [ -n "$AUDIO_CARD" ]; then
-    if amixer -c "$AUDIO_CARD" -- sset PCM "$VOLUME" >/dev/null 2>&1; then
-        echo "[KIOSK] Volume set to $VOLUME on card $AUDIO_CARD"
-    else
-        echo "[KIOSK] Could not set the volume on card $AUDIO_CARD" >&2
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+VOLUME_SET=no
+for _ in $(seq 1 20); do
+    if wpctl set-volume @DEFAULT_AUDIO_SINK@ "$VOLUME" >/dev/null 2>&1; then
+        VOLUME_SET=yes
+        break
     fi
+    sleep 1
+done
+if [ "$VOLUME_SET" = yes ]; then
+    echo "[KIOSK] Volume set to $VOLUME"
+else
+    echo "[KIOSK] WARNING: WirePlumber never answered; volume left as it was." >&2
+    echo "[KIOSK] Check with: wpctl status" >&2
 fi
 
 # ==========================

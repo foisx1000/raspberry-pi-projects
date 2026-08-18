@@ -26,12 +26,13 @@ asks for it when it needs it.
 | `./manage.sh stop` | Stops it |
 | `./manage.sh restart` | Stops then starts it |
 | `./manage.sh status` | Is it playing, and is the board happy |
+| `./manage.sh volume` | The configured level, and what is actually on the card |
 | `./manage.sh log` | Shows the log for this boot |
 | `./manage.sh readonly` | Stops the SD card being written to |
 | `./manage.sh writable` | Undoes that |
 
 Also answers to `setup`, `delete`, `remove`, `run`, `play`, `halt`, `reload`, `logs`,
-`info`, `lock`/`protect` and `unlock`/`unprotect`.
+`info`, `vol`, `lock`/`protect` and `unlock`/`unprotect`.
 
 `status` is the one to reach for over SSH. It answers **PLAYING** or **NOT PLAYING**
 by checking that the player actually holds the screen, not by guessing from CPU load:
@@ -107,11 +108,18 @@ AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
 #AUDIO_DEVICE="plughw:CARD=vc4hdmi,DEV=0"      # the HDMI cable
 ```
 
-`VOLUME` (default `-1dB`) is applied before playing. Set it in dB, not percent: on this
-card `100%` is **+4 dB**, which clips anything mastered near full scale — `0dB` is unity
-and `-1dB` leaves a little room for peaks that land between samples and reconstruct
-louder than the file itself. From cold the jack sits near 78%, about 20 dB down, which
-is why it sounds far too quiet untouched.
+`VOLUME` (default `0.83`) is on the same scale as the desktop volume slider.
+**`1.0` is not the loudest clean setting** — on this card it is **+4 dB**, which clips
+anything mastered near full scale. `0.85` is about unity; `0.83` leaves a little room
+for peaks that land between samples and reconstruct louder than the file itself.
+
+It is set through WirePlumber (`wpctl`), not `amixer`. WirePlumber owns the mixer on
+Raspberry Pi OS: it saves whatever it is told and restores it at every boot, exactly as
+the desktop slider does. Setting the hardware directly with `amixer` only holds until
+WirePlumber restores its own level over the top, a few seconds into every boot.
+
+`install` also applies it, so the level is right from the first boot, and
+`./manage.sh volume` shows the configured value against what WirePlumber currently holds.
 
 **There is no automatic switching.** The jack and HDMI are separate sound cards, so the
 sound goes to whichever one is set here whether or not anything is plugged in. Plugging

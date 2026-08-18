@@ -7,6 +7,7 @@
 #   ./manage.sh stop
 #   ./manage.sh restart
 #   ./manage.sh status      is it playing, and is the board happy
+#   ./manage.sh volume      the configured level, and what is on the card
 #   ./manage.sh log         show the log, newest last
 #   ./manage.sh readonly    stop the SD card being written to, so the plug
 #                            can be pulled without damaging the system
@@ -32,17 +33,18 @@ case "${1:-}" in
 	restart | reload) CMD=restart ;;
 	log | logs) CMD=log ;;
 	status | info) CMD=status ;;
+	volume | vol) CMD=volume ;;
 	readonly | protect | lock) CMD=readonly ;;
 	writable | unprotect | unlock) CMD=writable ;;
 	*)
-		echo "Usage: $0 install|uninstall|start|stop|restart|log|status|readonly|writable" >&2
+		echo "Usage: $0 install|uninstall|start|stop|restart|log|status|volume|readonly|writable" >&2
 		exit 1
 		;;
 esac
 
 # Everything except reading the log needs root, so ask once here rather than
 # have you remember which does. Re-runs this same script under sudo.
-if [ "$CMD" != "log" ] && [ "$CMD" != "status" ] && [ "$(id -u)" -ne 0 ]; then
+if [ "$CMD" != "log" ] && [ "$CMD" != "status" ] && [ "$CMD" != "volume" ] && [ "$(id -u)" -ne 0 ]; then
 	exec sudo "$0" "$@"
 fi
 
@@ -108,6 +110,18 @@ case "$CMD" in
 		systemctl enable "$NAME"
 		systemctl enable triggerhappy
 		systemctl restart triggerhappy
+		# Seed the volume now, while WirePlumber is certainly running, so the
+		# level is right from the very first boot. The value is read from the
+		# player script, so there is still only one place that defines it.
+		VOL=$(grep -E '^VOLUME=' "$HERE/kiosk-video.sh" | head -1 | cut -d'"' -f2)
+		RUN_USER="${SUDO_USER:-pi}"
+		RUN_UID=$(id -u "$RUN_USER" 2>/dev/null || echo 1000)
+		if [ -n "$VOL" ] && sudo -u "$RUN_USER" XDG_RUNTIME_DIR="/run/user/$RUN_UID" 			wpctl set-volume @DEFAULT_AUDIO_SINK@ "$VOL" >/dev/null 2>&1; then
+			echo "Volume set to $VOL and remembered by WirePlumber."
+		else
+			echo "Could not set the volume; do it later with ./manage.sh restart." >&2
+		fi
+
 		echo "Installed, running from $HERE"
 		echo "Leave the folder where it is, or the service will not find it."
 		echo "Start it with: ./manage.sh start"
@@ -189,6 +203,19 @@ case "$CMD" in
 		fi
 		echo "  video     $(grep -E '^VIDEO_FILE=' "$HERE/kiosk-video.sh" | cut -d'"' -f2)"
 		status_board
+		;;
+	volume)
+		# What the player script asks for, and what WirePlumber currently holds.
+		WANT=$(grep -E '^VOLUME=' "$HERE/kiosk-video.sh" | head -1 | cut -d'"' -f2)
+		export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+		HAVE=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{print $2}')
+		echo "  configured  $WANT   (VOLUME in kiosk-video.sh)"
+		echo "  now         ${HAVE:-could not ask WirePlumber}"
+		if [ -n "$HAVE" ] && awk -v a="$WANT" -v b="$HAVE" 'BEGIN{exit !(a-b>0.005 || b-a>0.005)}'; then
+			echo
+			echo "  These do not match. Something moved the level since the player"
+			echo "  started. Run ./manage.sh restart to put it back."
+		fi
 		;;
 	log)
 		# -b is this boot only, which is usually what you want. Drop it to see

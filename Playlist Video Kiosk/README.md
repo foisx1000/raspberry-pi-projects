@@ -113,11 +113,29 @@ Set `RANDOM_MODE` at the top of `playlist-video.sh`:
 | --- | --- |
 | `off` | Name order, then back to the top |
 | `shuffle` | Shuffled, every video once, then shuffled again |
-| `random` | A random video each time, so one can repeat and others may wait a while |
+| `random` | A fresh independent pick each time, so a video can repeat and others may wait a while |
+
+`off` and `shuffle` are VLC's own ordering. `random` is drawn with `shuf -r`, which
+picks independently each time; `RANDOM_BATCH` (1000) is how many picks are lined up
+before the sequence starts again.
+
+The running order is built before playback rather than a video being chosen when one
+is needed, which is why adding a video interrupts what is playing. See `TODO.md`.
 
 Every file in the folder is tried, whatever its extension. Anything VLC cannot play is
-logged and skipped. Subfolders and hidden files are ignored. The folder is re-read each
-time round, so adding or removing videos needs no restart.
+logged and skipped. Subfolders and hidden files are ignored. Adding, removing or renaming
+a video is noticed within a few seconds and the running order is rebuilt.
+
+## One VLC, never restarted
+
+VLC is started once, told to loop the whole running order, and kept alive for as long as
+the service runs. It never reaches the end of the list and never exits, so **the screen
+is never released and the picture never blinks** — not between videos, and not when the
+order starts again.
+
+The only thing that restarts it is the videos folder changing, which is checked every
+few seconds. So adding a video costs one interruption, at the moment you add it, rather
+than one every time the list goes round.
 
 ## Boot mode
 
@@ -144,6 +162,7 @@ Logs: `journalctl -u playlist-video -b`
 
 | File | What |
 | --- | --- |
+| `TODO.md` | Known rough edge: how the next video is chosen |
 | `playlist-video.sh` | Finds the videos and plays them |
 | `playlist-video.service` | Unit template; `install` points `ExecStart` here |
 | `playlist-video.trigger` | Which keys stop playback |

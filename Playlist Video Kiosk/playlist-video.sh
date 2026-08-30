@@ -5,9 +5,14 @@ set -u  # error on undefined variables
 # Configuration
 # ==========================
 # off      play in name order, then start again
-# random   pick one at random each time, so a video can repeat
-# shuffle  shuffle the folder, play each once, then shuffle again
+# shuffle  play each video once in a random order, then reshuffle
+# random   a fresh independent pick each time, so a video can repeat and
+#          others may wait a while
 RANDOM_MODE="off"
+
+# In random mode, how many picks to line up. Each is drawn independently, so a
+# video can come up twice running. The sequence repeats after this many videos.
+RANDOM_BATCH=1000
 
 # Sound device to use
 AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
@@ -18,9 +23,6 @@ AUDIO_DEVICE="plughw:CARD=Headphones,DEV=0"    # the 3.5mm headphone jack
 # anything mastered near full scale. 0.85 is about unity; 0.83 leaves a little
 # room for peaks that land between samples.
 VOLUME="0.83"
-
-# How many videos random mode lines up before picking again
-RANDOM_BATCH=50
 
 VIDEO_FOLDER="$(cd "$(dirname "$0")" && pwd)/videos"
 PLAYLIST_FILE="/tmp/playlist-video.m3u"
@@ -57,8 +59,8 @@ echo "[KIOSK] Sound to: $AUDIO_DEVICE"
 
 # ==========================
 # Set volume
-# At boot this can run before WirePlumber has found the sound card, so keep
-# asking for a few seconds rather than giving up at once.
+# Through WirePlumber, which owns the mixer and would overwrite amixer.
+# Keep asking: at boot it may not have found the card yet.
 # ==========================
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 VOLUME_SET=no
@@ -83,32 +85,37 @@ echo "[KIOSK] Killing any leftover VLC processes..."
 pkill -9 vlc 2>/dev/null || true
 
 # ==========================
-# Build the playlist for one pass
-# Every file is used whatever its extension, so formats like .m2ts are not
-# missed. Hidden files are skipped, which keeps .gitkeep out.
+# Build the running order
+# Any extension, so .m2ts is not missed. Hidden files skipped, keeping .gitkeep out.
 # ==========================
+list_videos() {
+    find "$VIDEO_FOLDER" -maxdepth 1 -type f ! -name '.*' 2>/dev/null | sort
+}
+
+# Changes when a video is added, removed or renamed
+folder_signature() {
+    list_videos | md5sum
+}
+
 build_playlist() {
     local files
-    files=$(find "$VIDEO_FOLDER" -maxdepth 1 -type f ! -name '.*' 2>/dev/null)
-    if [ -z "$files" ]; then
-        : > "$PLAYLIST_FILE"
-        return 0
+    files=$(list_videos)
+    : > "$PLAYLIST_FILE"
+    [ -z "$files" ] && return 0
+    # shuf -r draws with replacement, so each pick is independent
+    if [ "$RANDOM_MODE" = "random" ]; then
+        printf '%s\n' "$files" | shuf -r -n "$RANDOM_BATCH" > "$PLAYLIST_FILE"
+    else
+        printf '%s\n' "$files" > "$PLAYLIST_FILE"
     fi
-    case "$RANDOM_MODE" in
-        # shuf -r draws with replacement, so a video can repeat
-        random) printf '%s\n' "$files" | shuf -r -n "$RANDOM_BATCH" > "$PLAYLIST_FILE" ;;
-        shuffle) printf '%s\n' "$files" | shuf > "$PLAYLIST_FILE" ;;
-        *) printf '%s\n' "$files" | sort > "$PLAYLIST_FILE" ;;
-    esac
 }
 
 # ==========================
-# Launch VLC on the playlist, forever
-# One VLC for the whole list, so the picture does not blink between videos.
-# The list is rebuilt each pass, picking up added or removed videos.
+# Play, forever
+# One VLC, looping the whole list, so it never exits and the picture never
+# blinks. Only a change to the videos folder restarts it.
 # ==========================
 while true; do
-    started=$SECONDS
     build_playlist
     count=$(wc -l < "$PLAYLIST_FILE")
 
@@ -118,12 +125,33 @@ while true; do
         continue
     fi
 
-    echo "[KIOSK] Launching VLC on $count videos..."
-    cvlc --fullscreen --no-video-title-show --no-osd \
-         --aout=alsa --alsa-audio-device="$AUDIO_DEVICE" \
-         --play-and-exit "$PLAYLIST_FILE" < /dev/null || true
+    # only shuffle needs VLC's own shuffling; random is already random in the file
+    order=""
+    [ "$RANDOM_MODE" = "shuffle" ] && order="--random"
 
-    # A whole pass in no time means nothing on the list plays
+    echo "[KIOSK] Launching VLC on $count entries ($RANDOM_MODE)..."
+    started=$SECONDS
+    signature=$(folder_signature)
+
+    # shellcheck disable=SC2086
+    cvlc --fullscreen --no-video-title-show --no-osd \
+        --loop $order \
+        --aout=alsa --alsa-audio-device="$AUDIO_DEVICE" \
+        "$PLAYLIST_FILE" < /dev/null &
+    vlc_pid=$!
+
+    # Wait out VLC's life, watching only for folder changes
+    while kill -0 "$vlc_pid" 2>/dev/null; do
+        sleep 5
+        if [ "$(folder_signature)" != "$signature" ]; then
+            echo "[KIOSK] Videos folder changed; rebuilding the running order."
+            kill "$vlc_pid" 2>/dev/null || true
+            break
+        fi
+    done
+    wait "$vlc_pid" 2>/dev/null || true
+
+    # VLC loops, so a quick exit means nothing would play
     if [ $((SECONDS - started)) -lt 5 ]; then
         echo "[KIOSK] Nothing would play, waiting before trying again..." >&2
         sleep 10

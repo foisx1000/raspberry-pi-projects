@@ -1,1 +1,4 @@
 tmp/
+
+# Pi credentials, never commit
+.env

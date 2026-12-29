@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -u
-shopt -s nullglob
+shopt -s nullglob nocaseglob # nocaseglob: also find .MP4 and .MOV
 
 # --------- LOG EVERYTHING HERE ----------
 LOG_FILE="/home/pi/vlc_kiosk.log"

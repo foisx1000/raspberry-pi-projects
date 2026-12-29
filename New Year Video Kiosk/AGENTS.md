@@ -20,5 +20,9 @@ shows the screen in the browser. From the root of the repository:
 bash "New Year Video Kiosk/tools/faux-pi.sh"
 ```
 
+To try your own videos, put them in `test-videos/Loop/` and
+`test-videos/Countdown/`, then run it again. They are not sent to GitHub. The
+script lists each one with its length and format.
+
 It does not show how smoothly a real Pi plays, the TV output, or the start at
 boot. It refuses to run outside a Codespace, because it replaces `systemctl`.

@@ -1,1 +1,5 @@
 /kiosk_controls/
+
+# Your own videos for tools/faux-pi.sh: never sent to GitHub.
+/test-videos/*/*
+!/test-videos/*/.gitkeep

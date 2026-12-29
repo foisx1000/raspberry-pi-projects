@@ -162,7 +162,7 @@ Logs: `journalctl -u playlist-video -b`
 
 | File | What |
 | --- | --- |
-| `TODO.md` | Known rough edge: how the next video is chosen |
+| `TODO.md` | Urgent fixes (the master volume, read-only), and known rough edges |
 | `playlist-video.sh` | Finds the videos and plays them |
 | `playlist-video.service` | Unit template; `install` points `ExecStart` here |
 | `playlist-video.trigger` | Which keys stop playback |

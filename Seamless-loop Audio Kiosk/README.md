@@ -116,3 +116,4 @@ Logs: `journalctl -u audio-loop -b`
 | `audio-loop.sh` | Runs ffmpeg and VLC |
 | `audio-loop.service` | Unit template; `install` points `ExecStart` here |
 | `manage.sh` | Install, start, stop, read-only, and the rest |
+| `TODO.md` | Urgent fixes to make: the master volume, and read-only |

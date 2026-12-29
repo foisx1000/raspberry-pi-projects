@@ -154,3 +154,4 @@ again. Leave no blank lines in that file — `thd` logs a parse error for each o
 | `kiosk-video.service` | Template for the unit. `install` writes it to `/etc/systemd/system/` with `ExecStart` pointing here. |
 | `kiosk-video.trigger` | Which key stops the video. Installed to `/etc/triggerhappy/triggers.d/`. |
 | `manage.sh` | Install, uninstall, start, stop. |
+| `TODO.md` | Urgent fixes to make: the master volume, and read-only. |

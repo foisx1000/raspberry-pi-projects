@@ -1,0 +1,37 @@
+./skip          # Skips to the next video
+./countdown     # Forces countdown
+./stop          # Stops script
+./text Yo man   # Writes "Yo man" on the screen (disappears after 10 seconds)
+./clear         # Clears text on screen (In case there's a problem)
+
+
+
+./skip
+#!/usr/bin/env bash
+touch ./kiosk_controls/skip
+
+
+./countdown
+#!/usr/bin/env bash
+touch ./kiosk_controls/countdown
+
+
+./stop
+#!/usr/bin/env bash
+touch ./kiosk_controls/stop
+
+
+./text
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+TEXT_FILE="$SCRIPT_DIR/kiosk_controls/text"
+
+# Write everything after the script name into the text file (spaces preserved)
+printf '%s' "$*" > "$TEXT_FILE"
+
+
+./clear
+#!/usr/bin/env bash
+touch ./kiosk_controls/clear

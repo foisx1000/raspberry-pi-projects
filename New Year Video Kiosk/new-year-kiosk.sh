@@ -20,6 +20,7 @@ STATE_DIR="$HOME/.kiosk_state"
 mkdir -p "$STATE_DIR"
 
 PLAYLIST_FILE="$STATE_DIR/loop.m3u"
+COUNTDOWN_LINK="$STATE_DIR/countdown_now.mp4"  # shortcut handed to VLC
 VLC_PID_FILE="$STATE_DIR/vlc.pid"
 
 # Marquee file that VLC reads
@@ -214,14 +215,6 @@ update_warning() {
   WARNING_SHOWN="$text"
 }
 
-# ---------- Countdown cleanup ----------
-# VLC cannot remove one video from its list through this interface, so the list
-# is emptied and the loop videos are loaded again, without the countdown.
-reload_loop_videos() {
-  build_playlist || return 1
-  vlc_rc_quiet "clear"$'\n'"add $PLAYLIST_FILE"
-}
-
 panic_stop() {
   log "PANIC STOP: requested via $CONTROL_DIR/stop"
   clear_marq
@@ -292,15 +285,19 @@ start_vlc_if_needed() {
 }
 
 # ---------- Countdown playback (no stop/clear to avoid console flash) ----------
+# VLC cannot remove one video from its list through this interface. So it is
+# handed a shortcut to the countdown, deleted once it plays: VLC keeps playing
+# the file it has open, and skips that entry if its random order comes back.
 play_countdown() {
   local mode="$1"  # "manual" or "auto"
   if [[ "$mode" == "auto" ]]; then COUNTDOWN_PLAYED_FOR="$MIDNIGHT"; fi
   [[ -f "$COUNTDOWN_VIDEO" ]] || { log "ERROR: Countdown not found: $COUNTDOWN_VIDEO"; return 1; }
 
   log "Switching to countdown ($mode)."
-  vlc_rc_quiet "add $COUNTDOWN_VIDEO"$'\n'"fullscreen on"
+  ln -sf "$COUNTDOWN_VIDEO" "$COUNTDOWN_LINK"
+  vlc_rc_quiet "add $COUNTDOWN_LINK"$'\n'"fullscreen on"
 
-  local name="${COUNTDOWN_VIDEO##*/}" seen=0 asked_at reply position length
+  local name="${COUNTDOWN_LINK##*/}" seen=0 asked_at reply position
   update_clock
   asked_at="$NOW"
 
@@ -319,6 +316,7 @@ play_countdown() {
 
     if consume_file "skip"; then
       log "Control: skip (skipping countdown)"
+      vlc_rc_quiet "next"
       break
     fi
 
@@ -327,13 +325,13 @@ play_countdown() {
     # The scheduled countdown wins over one started by hand.
     if [[ "$mode" == "manual" ]] && countdown_is_due; then return 0; fi
 
-    # VLC answers with the video being played, then two bare numbers.
-    reply="$(vlc_rc $'status\nget_time\nget_length')"
+    # VLC answers with the video being played, then the seconds played.
+    reply="$(vlc_rc $'status\nget_time')"
     if [[ "$reply" == *"new input:"*"$name"* ]]; then
       seen=1
-      read -r position length <<<"$(awk '/^[> ]*[0-9]+[[:space:]]*$/ { gsub(/[^0-9]/, ""); printf "%s ", $0 }' <<<"$reply")"
-      # Leave just before the end, before VLC moves on in its list.
-      if (( length > 0 && position >= length - 2 )); then break; fi
+      position="$(awk '/^[> ]*[0-9]+[[:space:]]*$/ { gsub(/[^0-9]/, ""); print; exit }' <<<"$reply")"
+      # The file is open by now, so the shortcut can go.
+      if (( position >= 2 )); then rm -f "$COUNTDOWN_LINK"; fi
     elif (( seen )) && [[ "$reply" == *"state"* ]]; then
       break  # VLC has moved on
     elif (( ! seen && NOW - asked_at > 30 )); then
@@ -344,8 +342,8 @@ play_countdown() {
     sleep "$POLL_INTERVAL"
   done
 
-  reload_loop_videos
-  log "Countdown over; back to the loop videos without it."
+  rm -f "$COUNTDOWN_LINK"
+  log "Countdown over."
 }
 
 # --------- MAIN LOOP ----------

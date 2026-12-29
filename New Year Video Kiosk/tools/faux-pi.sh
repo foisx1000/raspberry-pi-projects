@@ -78,7 +78,8 @@ echo "4/4 Starting the kiosk..."
 printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/systemctl >/dev/null
 sudo chmod +x /usr/local/bin/systemctl
 cd "$kiosk_dir"
-DISPLAY=:1 nohup bash new-year-kiosk.sh >/dev/null 2>&1 &
+# A Codespace runs on UTC: give the kiosk eastern time, like the real one.
+DISPLAY=:1 TZ=America/Toronto nohup bash new-year-kiosk.sh >/dev/null 2>&1 &
 sleep 5
 cat /home/pi/vlc_kiosk.log
 

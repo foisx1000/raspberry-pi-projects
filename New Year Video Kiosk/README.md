@@ -1,7 +1,9 @@
 # New Year Video Kiosk
 
-Plays shuffled videos on a Raspberry Pi, switches to the countdown at 23:59
-local time on December 31, then continues the playlist.
+Plays shuffled videos on a Raspberry Pi. On December 31, local time, it
+flashes "10 minutes", "5 minutes" and "3 minutes" over the videos for one
+minute each, starts the countdown video so that its zero falls at midnight,
+then goes back to the videos without it.
 
 ## Setup
 
@@ -15,8 +17,9 @@ local time on December 31, then continues the playlist.
    ```
 
 3. Put regular videos in `~/Videos/Loop/` and the countdown at
-   `~/Videos/Countdown/Countdown_and_fireworks.mp4`. To change the paths
-   or start time, edit `new-year-kiosk.sh`.
+   `~/Videos/Countdown/Countdown_and_fireworks.mp4`. Then, at the top of
+   `new-year-kiosk.sh`, set `COUNTDOWN_ZERO_AT` to the second of that video
+   where its zero shows (now 39). The paths and warnings are set there too.
 4. From this folder, enable playback at boot and start it now. Keep the
    folder in place after installing.
 
@@ -35,6 +38,8 @@ Run these from the same folder on the Pi, including over SSH.
 ./manage.sh clear                   # Clear the message
 ./manage.sh skip                    # Skip the current video
 ./manage.sh countdown               # Play the countdown now
+./manage.sh rehearsal               # Pretend midnight is in 11 minutes
+./manage.sh rehearsal 4             # Shorter: "3 minutes", then the countdown
 ./manage.sh status
 ./manage.sh log
 ./manage.sh restart                 # Reload videos and settings

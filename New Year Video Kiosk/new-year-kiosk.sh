@@ -19,12 +19,6 @@ mkdir -p "$CONTROL_DIR"
 STATE_DIR="$HOME/.kiosk_state"
 mkdir -p "$STATE_DIR"
 
-# Countdown state prefix (no hard-coded string elsewhere)
-COUNTDOWN_STATE_PREFIX="$STATE_DIR/countdown_played_"
-
-# Clear ALL countdown state files on startup
-rm -f "${COUNTDOWN_STATE_PREFIX}"* 2>/dev/null || true
-
 PLAYLIST_FILE="$STATE_DIR/loop.m3u"
 VLC_PID_FILE="$STATE_DIR/vlc.pid"
 
@@ -36,9 +30,12 @@ MARQ_BLANK=$'\u00A0'   # non-breaking space so it is never "empty"
 RC_HOST="127.0.0.1"
 RC_PORT="4212"
 
-# --------- COUNTDOWN SCHEDULE ----------
-TRIGGER_MONTHDAY="1231"     # MMDD
-TRIGGER_TIME="23:59:00"     # local time
+# --------- NEW YEAR SCHEDULE ----------
+# Midnight is the end of December 31, local time.
+COUNTDOWN_ZERO_AT=39        # second of the countdown video that falls at midnight
+WARNING_MINUTES="10 5 3"    # flashed over the videos, this long before midnight
+WARNING_SECONDS=60          # how long each warning flashes
+TEXT_SIZE=96                # size of the text on screen
 POLL_INTERVAL="0.5"         # seconds
 
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }
@@ -70,10 +67,6 @@ vlc_rc() {
 vlc_rc_quiet() { vlc_rc "$1" >/dev/null 2>&1 || true; }
 vlc_is_up() { nc -z -w 1 "$RC_HOST" "$RC_PORT" >/dev/null 2>&1; }
 
-vlc_get_int() {
-  vlc_rc "$1" | awk 'NR==1 { if (match($0, /-?[0-9]+/)) print substr($0, RSTART, RLENGTH) }'
-}
-
 build_playlist() {
   : > "$PLAYLIST_FILE"
   local f
@@ -87,31 +80,44 @@ build_playlist() {
   return 0
 }
 
-should_trigger_countdown() {
-  local md year statefile now target mm dd
+# ---------- Clock ----------
+NOW=0                    # seconds since 1970
+MIDNIGHT=0               # the midnight being waited for, real or rehearsal
+REAL_MIDNIGHT=0
+REAL_MIDNIGHT_YEAR=""
+REHEARSAL_MIDNIGHT=""    # set while rehearsing
+COUNTDOWN_PLAYED_FOR=""  # midnight already served by the countdown
 
-  md="$(date +%m%d)"
-  [[ "$md" == "$TRIGGER_MONTHDAY" ]] || return 1
-
-  year="$(date +%Y)"
-  statefile="${COUNTDOWN_STATE_PREFIX}${year}_${TRIGGER_MONTHDAY}_${TRIGGER_TIME//:/}"
-  [[ -f "$statefile" ]] && return 1
-
-  mm="${TRIGGER_MONTHDAY:0:2}"
-  dd="${TRIGGER_MONTHDAY:2:2}"
-
-  now="$(date +%s)"
-  target="$(date -d "${year}-${mm}-${dd} ${TRIGGER_TIME}" +%s 2>/dev/null)" || return 1
-
-  (( now >= target )) || return 1
-  return 0
+update_clock() {
+  local year
+  read -r year NOW <<<"$(date '+%Y %s')"
+  if [[ "$year" != "$REAL_MIDNIGHT_YEAR" ]]; then
+    REAL_MIDNIGHT=$(( $(date -d "$year-12-31 23:59:59" +%s) + 1 ))
+    REAL_MIDNIGHT_YEAR="$year"
+  fi
+  if [[ -n "$REHEARSAL_MIDNIGHT" ]] && (( NOW >= REHEARSAL_MIDNIGHT )); then
+    REHEARSAL_MIDNIGHT=""
+    log "Rehearsal midnight reached; back to waiting for December 31."
+  fi
+  MIDNIGHT="${REHEARSAL_MIDNIGHT:-$REAL_MIDNIGHT}"
 }
 
-mark_countdown_played() {
-  local year statefile
-  year="$(date +%Y)"
-  statefile="${COUNTDOWN_STATE_PREFIX}${year}_${TRIGGER_MONTHDAY}_${TRIGGER_TIME//:/}"
-  touch "$statefile"
+countdown_is_due() {
+  (( NOW >= MIDNIGHT - COUNTDOWN_ZERO_AT && NOW < MIDNIGHT )) &&
+    [[ "$COUNTDOWN_PLAYED_FOR" != "$MIDNIGHT" ]]
+}
+
+# A rehearsal pretends midnight is a few minutes away.
+handle_rehearsal_control() {
+  local f="$CONTROL_DIR/rehearsal" minutes
+  [[ -f "$f" ]] || return 0
+  minutes="$(cat "$f" 2>/dev/null || true)"
+  rm -f "$f"
+  [[ "$minutes" =~ ^[0-9]+$ ]] || minutes=11
+  update_clock
+  REHEARSAL_MIDNIGHT=$(( NOW + 10#$minutes * 60 ))
+  COUNTDOWN_PLAYED_FOR=""
+  log "Rehearsal: midnight in $minutes minutes."
 }
 
 consume_file() { # usage: consume_file "skip"
@@ -184,19 +190,36 @@ handle_text_control() {
   fi
 }
 
-# ---------- Countdown cleanup helpers ----------
-vlc_find_index_for_path() {
-  local path="$1"
-  vlc_rc "playlist" | awk -v p="$path" 'index($0, p) { if (match($0, /[0-9]+/)) { print substr($0, RSTART, RLENGTH); exit } }'
+# ---------- New year warnings ----------
+WARNING_SHOWN=""
+
+# Called every turn of the loop: flashes "10 minutes" and the others.
+update_warning() {
+  local minutes since text=""
+  for minutes in $WARNING_MINUTES; do
+    since=$(( NOW - (MIDNIGHT - minutes * 60) ))
+    if (( since >= 0 && since < WARNING_SECONDS )); then
+      [[ -n "$WARNING_SHOWN" ]] || log "Flashing: $minutes minutes"
+      # One second shown, one second hidden.
+      if (( since % 2 == 0 )); then text="$minutes minutes"; else text="$MARQ_BLANK"; fi
+      break
+    fi
+  done
+
+  if [[ -n "$text" && "$text" != "$WARNING_SHOWN" ]]; then
+    write_marq "$text"
+  elif [[ -z "$text" && -n "$WARNING_SHOWN" ]]; then
+    clear_marq
+  fi
+  WARNING_SHOWN="$text"
 }
 
-vlc_delete_all_occurrences() {
-  local idx
-  while true; do
-    idx="$(vlc_find_index_for_path "$COUNTDOWN_VIDEO" || true)"
-    [[ -n "${idx:-}" ]] || break
-    vlc_rc_quiet "delete $idx"
-  done
+# ---------- Countdown cleanup ----------
+# VLC cannot remove one video from its list through this interface, so the list
+# is emptied and the loop videos are loaded again, without the countdown.
+reload_loop_videos() {
+  build_playlist || return 1
+  vlc_rc_quiet "clear"$'\n'"add $PLAYLIST_FILE"
 }
 
 panic_stop() {
@@ -251,7 +274,7 @@ start_vlc_if_needed() {
     --sub-source=marq \
     --marq-file="$MARQ_FILE" --marq-refresh=200 \
     --marq-marquee=" " \
-    --marq-position=0 --marq-size=48 --marq-opacity=255 \
+    --marq-position=0 --marq-size="$TEXT_SIZE" --marq-opacity=255 \
     "$PLAYLIST_FILE" &
 
   echo $! > "$VLC_PID_FILE"
@@ -269,27 +292,17 @@ start_vlc_if_needed() {
 }
 
 # ---------- Countdown playback (no stop/clear to avoid console flash) ----------
-IN_COUNTDOWN=0
-
 play_countdown() {
   local mode="$1"  # "manual" or "auto"
+  if [[ "$mode" == "auto" ]]; then COUNTDOWN_PLAYED_FOR="$MIDNIGHT"; fi
   [[ -f "$COUNTDOWN_VIDEO" ]] || { log "ERROR: Countdown not found: $COUNTDOWN_VIDEO"; return 1; }
 
-  vlc_delete_all_occurrences
+  log "Switching to countdown ($mode)."
+  vlc_rc_quiet "add $COUNTDOWN_VIDEO"$'\n'"fullscreen on"
 
-  IN_COUNTDOWN=1
-  log "Switching to countdown ($mode) via RC 'add' (no stop/clear)."
-  vlc_rc_quiet "add $COUNTDOWN_VIDEO"
-  vlc_rc_quiet "fullscreen on"
-
-  # mark played ASAP in real window to prevent retrigger loops
-  if [[ "$mode" == "auto" ]] || should_trigger_countdown; then
-    mark_countdown_played
-    log "Marked countdown as played for $(date +%Y)."
-  fi
-
-  local cd_len cur_len cur_time
-  cd_len="$(vlc_get_int get_length)"; [[ -n "${cd_len:-}" ]] || cd_len="-1"
+  local name="${COUNTDOWN_VIDEO##*/}" seen=0 asked_at reply position length
+  update_clock
+  asked_at="$NOW"
 
   while true; do
     if consume_file "stop"; then panic_stop; fi
@@ -300,36 +313,46 @@ play_countdown() {
       clear_marq
     fi
 
+    if consume_file "countdown"; then
+      log "Control: countdown (already playing)"
+    fi
+
     if consume_file "skip"; then
-      log "Control: skip (skipping countdown) -> next"
-      vlc_rc_quiet "next"
+      log "Control: skip (skipping countdown)"
       break
     fi
 
-    cur_len="$(vlc_get_int get_length)"; [[ -n "${cur_len:-}" ]] || cur_len="-1"
-    cur_time="$(vlc_get_int get_time)";   [[ -n "${cur_time:-}" ]] || cur_time="0"
+    update_clock
+    update_warning
+    # The scheduled countdown wins over one started by hand.
+    if [[ "$mode" == "manual" ]] && countdown_is_due; then return 0; fi
 
-    if [[ "$cur_time" -lt 3 ]] && [[ "$cur_len" != "$cd_len" ]]; then
-      break
-    fi
-    if [[ "$cd_len" -gt 0 ]] && [[ "$cur_time" -ge $((cd_len - 1)) ]]; then
+    # VLC answers with the video being played, then two bare numbers.
+    reply="$(vlc_rc $'status\nget_time\nget_length')"
+    if [[ "$reply" == *"new input:"*"$name"* ]]; then
+      seen=1
+      read -r position length <<<"$(awk '/^[> ]*[0-9]+[[:space:]]*$/ { gsub(/[^0-9]/, ""); printf "%s ", $0 }' <<<"$reply")"
+      # Leave just before the end, before VLC moves on in its list.
+      if (( length > 0 && position >= length - 2 )); then break; fi
+    elif (( seen )) && [[ "$reply" == *"state"* ]]; then
+      break  # VLC has moved on
+    elif (( ! seen && NOW - asked_at > 30 )); then
+      log "ERROR: VLC did not start the countdown."
       break
     fi
 
     sleep "$POLL_INTERVAL"
   done
 
-  sleep 0.2
-  vlc_delete_all_occurrences
-  IN_COUNTDOWN=0
-  log "Countdown finished/aborted; VLC continues playlist."
+  reload_loop_videos
+  log "Countdown over; back to the loop videos without it."
 }
 
 # --------- MAIN LOOP ----------
 log "Starting kiosk loop."
 log "Random videos: $VIDEO_DIR"
 log "Countdown:     $COUNTDOWN_VIDEO"
-log "Controls:      $CONTROL_DIR (skip, countdown, stop, text, clear)"
+log "Controls:      $CONTROL_DIR (skip, countdown, stop, text, clear, rehearsal)"
 log "Marquee file:  $MARQ_FILE"
 
 clear_marq
@@ -340,6 +363,7 @@ while true; do
   start_vlc_if_needed || { sleep 2; continue; }
 
   handle_text_control
+  handle_rehearsal_control
 
   if consume_file "clear"; then
     log "Control: clear (marquee)"
@@ -360,8 +384,11 @@ while true; do
     continue
   fi
 
-  if should_trigger_countdown; then
-    log "Auto trigger reached; switching to countdown."
+  update_clock
+  update_warning
+
+  if countdown_is_due; then
+    log "Midnight is close; time for the countdown."
     play_countdown "auto"
     sleep "$POLL_INTERVAL"
     continue

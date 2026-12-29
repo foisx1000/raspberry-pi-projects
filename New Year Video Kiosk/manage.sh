@@ -40,10 +40,14 @@ case "$command_name" in
     log)
         tail -n 100 /home/pi/vlc_kiosk.log
         ;;
-    skip|countdown|clear|text)
+    skip|countdown|clear|text|rehearsal)
         shift
         if [[ "$command_name" == text && $# == 0 ]]; then
             echo "Usage: $0 text MESSAGE" >&2
+            exit 1
+        fi
+        if [[ "$command_name" == rehearsal && ! "${1:-11}" =~ ^[0-9]+$ ]]; then
+            echo "Usage: $0 rehearsal [MINUTES]" >&2
             exit 1
         fi
         if ! systemctl is-active --quiet "$service"; then
@@ -51,18 +55,22 @@ case "$command_name" in
             exit 1
         fi
         mkdir -p "$controls"
-        if [[ "$command_name" == text ]]; then
+        if [[ "$command_name" == text || "$command_name" == rehearsal ]]; then
             # Publish only the complete message to the polling player.
-            message=$(mktemp "$controls/.text.XXXXXX")
+            message=$(mktemp "$controls/.$command_name.XXXXXX")
             trap 'rm -f "$message"' EXIT
-            printf '%s' "$*" > "$message"
-            mv -f "$message" "$controls/text"
+            if [[ "$command_name" == text ]]; then
+                printf '%s' "$*" > "$message"
+            else
+                printf '%s' "${1:-11}" > "$message"
+            fi
+            mv -f "$message" "$controls/$command_name"
         else
             touch "$controls/$command_name"
         fi
         ;;
     *)
-        echo "Usage: $0 install|uninstall|start|stop|restart|status|log|skip|countdown|text MESSAGE|clear" >&2
+        echo "Usage: $0 install|uninstall|start|stop|restart|status|log|skip|countdown|text MESSAGE|clear|rehearsal [MINUTES]" >&2
         exit 1
         ;;
 esac

@@ -5,11 +5,14 @@ The original player and command notes came from the repository's ignored
 Keep their control filenames compatible with existing Pi installations.
 
 The player and manage.sh use the same kiosk_controls directory beside the
-script. VLC stays open while the script adds and removes the countdown through
-its local control port. Keep the countdown outside the shuffled video folder.
+script. VLC stays open while the script drives it through its local control
+port. That port cannot remove one video from VLC's list (VLC 3.0 has no delete
+command there), so after the countdown the script empties the list and loads
+the loop videos again. Keep the countdown outside the shuffled video folder.
 
-The script clears its countdown markers on startup. Restarting after the
-trigger time on December 31 can play the countdown again.
+The countdown starts on its own only before midnight: restarting the kiosk in
+that last stretch plays it again, restarting after midnight does not. A
+rehearsal is only held in memory, so a restart ends it.
 
 ## Trying it without a Pi
 

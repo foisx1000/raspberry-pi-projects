@@ -5,7 +5,7 @@
 # Run from the root of the repository:
 #   bash "New Year Video Kiosk/tools/faux-pi.sh"
 #
-# Your own videos go in test-videos/Loop and test-videos/Countdown.
+# Your own videos go in videos/pool/ and videos/countdown/, as on a real Pi.
 # Where there are none, made-up videos are used instead.
 set -e
 
@@ -31,37 +31,54 @@ pkill -f new-year-kiosk.sh || true
 pkill -f web-page.py || true
 pkill -x vlc || true
 sleep 1
-sudo mkdir -p /home/pi/Videos/Loop /home/pi/Videos/Countdown
+made_up=/home/pi/made-up  # made-up videos, kept out of the project
+sudo mkdir -p "$made_up"
 sudo chown -R "$(id -un)" /home/pi
-# These two folders hold only links and made-up videos, never your own files.
-rm -f /home/pi/Videos/Loop/* /home/pi/Videos/Countdown/*
+pool="$kiosk_dir/videos/pool"
+countdown="$kiosk_dir/videos/countdown/Countdown_and_fireworks.mp4"
 
 # The same kinds of video as the kiosk, with small or capital letters.
 shopt -s nullglob nocaseglob
-own_loop=("$kiosk_dir"/test-videos/Loop/*.{mp4,mkv,webm,mov,avi,mpg,mpeg,m4v})
-own_countdown=("$kiosk_dir"/test-videos/Countdown/*.{mp4,mkv,webm,mov,avi,mpg,mpeg,m4v})
 
-if (( ${#own_loop[@]} )); then
-    for video in "${own_loop[@]}"; do
-        ln -s "$video" /home/pi/Videos/Loop/
-    done
-else
+# Remove the links to made-up videos left by an earlier run, and nothing else.
+for video in "$pool"/* "$kiosk_dir"/videos/countdown/*; do
+    if [[ -L "$video" && "$(readlink "$video")" == "$made_up"/* ]]; then
+        rm "$video"
+    fi
+done
+
+# Videos still in the old test-videos folders move to where the kiosk looks.
+# A file already there is never replaced.
+for video in "$kiosk_dir"/test-videos/Loop/*.{mp4,mkv,webm,mov,avi,mpg,mpeg,m4v}; do
+    [[ -e "$pool/${video##*/}" ]] || mv "$video" "$pool/"
+done
+for video in "$kiosk_dir"/test-videos/Countdown/*.{mp4,mkv,webm,mov,avi,mpg,mpeg,m4v}; do
+    [[ -e "$countdown" ]] || mv "$video" "$countdown"
+done
+
+own_loop=("$pool"/*.{mp4,mkv,webm,mov,avi,mpg,mpeg,m4v})
+own_countdown=()
+if [[ -f "$countdown" ]]; then
+    own_countdown=("$countdown")
+fi
+
+if (( ! ${#own_loop[@]} )); then
     n=0
     for colour in navy darkgreen maroon; do
         n=$((n+1))
         ffmpeg -y -loglevel error -f lavfi -i "color=c=$colour:s=1280x720:d=15:r=25" \
             -vf "drawtext=fontfile=$font:text='VIDEO $n - %{eif\:t\:d} s':fontsize=80:fontcolor=white:x=(w-tw)/2:y=h*0.75" \
-            -pix_fmt yuv420p "/home/pi/Videos/Loop/video$n.mp4"
+            -pix_fmt yuv420p "$made_up/video$n.mp4"
+        ln -s "$made_up/video$n.mp4" "$pool/"
     done
 fi
 
-if (( ${#own_countdown[@]} )); then
-    ln -s "${own_countdown[0]}" /home/pi/Videos/Countdown/Countdown_and_fireworks.mp4
-else
+if (( ! ${#own_countdown[@]} )); then
     # Counts down for 60 seconds, then shows the new year message for 10.
     ffmpeg -y -loglevel error -f lavfi -i "color=c=black:s=1280x720:d=70:r=25" \
         -vf "drawtext=fontfile=$font:text='%{eif\:ceil(60-t)\:d}':fontsize=200:fontcolor=white:x=(w-tw)/2:y=h*0.6:enable='lt(t,60)',drawtext=fontfile=$font:text='BONNE ANNEE':fontsize=120:fontcolor=gold:x=(w-tw)/2:y=h*0.7:enable='gte(t,60)'" \
-        -pix_fmt yuv420p /home/pi/Videos/Countdown/Countdown_and_fireworks.mp4
+        -pix_fmt yuv420p "$made_up/countdown.mp4"
+    ln -s "$made_up/countdown.mp4" "$countdown"
 fi
 
 echo "3/4 Starting the virtual screen..."

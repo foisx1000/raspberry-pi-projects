@@ -1,5 +1,6 @@
 /kiosk_controls/
 
-# Your own videos for tools/faux-pi.sh: never sent to GitHub.
-/test-videos/*/*
-!/test-videos/*/.gitkeep
+# Videos are copied by hand: never sent to GitHub. Only the folders are.
+/videos/**
+!/videos/*/
+!/videos/*/.gitkeep

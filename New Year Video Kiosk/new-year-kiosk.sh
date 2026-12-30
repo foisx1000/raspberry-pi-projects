@@ -10,8 +10,8 @@ exec >>"$LOG_FILE" 2>&1 # then append everything to it
 # --------- PATHS ----------
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
-VIDEO_DIR="/home/pi/Videos/Loop"
-COUNTDOWN_VIDEO="/home/pi/Videos/Countdown/Countdown_and_fireworks.mp4"
+VIDEO_DIR="$SCRIPT_DIR/videos/pool"  # the shuffled ones
+COUNTDOWN_VIDEO="$SCRIPT_DIR/videos/countdown/Countdown_and_fireworks.mp4"
 
 CONTROL_DIR="$SCRIPT_DIR/kiosk_controls"
 mkdir -p "$CONTROL_DIR"

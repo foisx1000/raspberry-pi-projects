@@ -25,21 +25,34 @@ If the repository is already on the Pi:
 
 ## 2. Copy the videos from the Drive
 
-- Regular videos go in `~/Videos/Loop/`.
-- The countdown goes in `~/Videos/Countdown/`, renamed to exactly
-  `Countdown_and_fireworks.mp4`. Do not leave a copy of it in `Loop`.
+- Regular videos go in the kiosk's `videos/pool/` folder.
+- The countdown goes in `videos/countdown/`, renamed to exactly
+  `Countdown_and_fireworks.mp4`. Do not leave a copy of it in `pool/`.
 - MP4 (H.264), 1920x1080, 30 frames a second at most.
 - The countdown we test with is last year's: its zero is at second 39
   (`COUNTDOWN_ZERO_AT`). We will set it again for the final video.
 
-```bash
-mkdir -p ~/Videos/Loop ~/Videos/Countdown
-```
-
 From your computer, for example:
 
 ```bash
-scp *.mp4 pi@raspberrypi.local:Videos/Loop/
+scp *.mp4 pi@raspberrypi.local:
+```
+
+Then on the Pi, from the kiosk folder:
+
+```bash
+mv ~/*.mp4 videos/pool/
+mv videos/pool/Countdown_and_fireworks.mp4 videos/countdown/
+```
+
+**Videos already in `~/Videos`** (set up with an earlier version)? The kiosk no
+longer looks there. Move them once, then restart it. If the card is already
+protected, first run `bash manage.sh writable` and `sudo reboot` (step 7).
+
+```bash
+mv ~/Videos/Loop/* videos/pool/
+mv ~/Videos/Countdown/* videos/countdown/
+bash manage.sh restart
 ```
 
 ## 3. Set the time zone and start

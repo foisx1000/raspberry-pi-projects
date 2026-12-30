@@ -9,8 +9,11 @@ script. VLC stays open while the script drives it through its local control
 port. That port cannot remove one video from VLC's list (VLC 3.0 has no delete
 command there), so the script hands VLC a shortcut to the countdown and deletes
 it once it plays. VLC skips that dead entry if its random order comes back to
-it, and the order is never restarted. Keep the countdown outside the shuffled
-video folder.
+it, and the order is never restarted.
+
+The videos live in the project's `videos/` folder, so each kiosk keeps its own.
+`videos/pool/` is shuffled; the countdown has its own `videos/countdown/`, which
+keeps it out of the list. Git ignores the videos themselves.
 
 `manage.sh install` asks apt only for the packages that are missing, so
 installing again works without Internet. It refuses on a protected card, which
@@ -55,9 +58,10 @@ shows the screen in the browser. From the root of the repository:
 bash "New Year Video Kiosk/tools/faux-pi.sh"
 ```
 
-To try your own videos, put them in `test-videos/Loop/` and
-`test-videos/Countdown/`, then run it again. They are not sent to GitHub. The
-script lists each one with its length and format.
+To try your own videos, put them in `videos/pool/` and `videos/countdown/` as
+on a Pi, then run it again. The script lists each one with its length and format.
+Where there are none, it links made-up ones there, kept in `/home/pi/made-up`,
+and removes those links at the next run.
 
 It does not show how smoothly a real Pi plays, the TV output, or the start at
 boot. It refuses to run outside a Codespace, because it replaces `systemctl`.

@@ -25,6 +25,7 @@ VLC_PID_FILE="$STATE_DIR/vlc.pid"
 
 # Marquee file that VLC reads
 MARQ_FILE="$STATE_DIR/marq.txt"
+BIG_MARQ_FILE="$STATE_DIR/marq_big.txt"  # VLC reads one line per file
 MARQ_BLANK=$'\u00A0'   # non-breaking space so it is never "empty"
 
 # VLC RC interface (localhost only)
@@ -36,7 +37,12 @@ RC_PORT="4212"
 COUNTDOWN_ZERO_AT=39        # second of the countdown video that falls at midnight
 WARNING_MINUTES="10 5 3"    # flashed over the videos, this long before midnight
 WARNING_SECONDS=60          # how long each warning flashes
-TEXT_SIZE=96                # size of the text on screen
+WARNING_SUBTITLE="avant minuit"  # small line under each warning
+# Text sizes and heights from the top, in pixels of the video (set for 1080p).
+BIG_TEXT_SIZE=270           # "10 minutes": about as wide as the screen allows
+BIG_TEXT_TOP=320
+TEXT_SIZE=96                # the line under it, and messages sent by hand
+TEXT_TOP=640
 POLL_INTERVAL="0.5"         # seconds
 
 log() { printf '[%s] %s\n' "$(date '+%F %T')" "$*"; }
@@ -50,15 +56,16 @@ need_nc() {
 }
 
 # Atomic write so VLC never reads half-written content
-write_marq() {
-  local txt="$1"
-  local tmp="$MARQ_FILE.$$"
+write_marq() { # usage: write_marq TEXT [FILE]
+  local txt="$1" file="${2:-$MARQ_FILE}"
+  local tmp="$file.$$"
   printf '%s\n' "$txt" > "$tmp"
-  mv -f "$tmp" "$MARQ_FILE"
+  mv -f "$tmp" "$file"
 }
 
 clear_marq() {
   write_marq "$MARQ_BLANK"
+  write_marq "$MARQ_BLANK" "$BIG_MARQ_FILE"
 }
 
 vlc_rc() {
@@ -208,7 +215,8 @@ update_warning() {
   done
 
   if [[ -n "$text" && "$text" != "$WARNING_SHOWN" ]]; then
-    write_marq "$text"
+    write_marq "$text" "$BIG_MARQ_FILE"
+    if [[ "$text" == "$MARQ_BLANK" ]]; then write_marq "$MARQ_BLANK"; else write_marq "$WARNING_SUBTITLE"; fi
   elif [[ -z "$text" && -n "$WARNING_SHOWN" ]]; then
     clear_marq
   fi
@@ -246,7 +254,7 @@ start_vlc_if_needed() {
   need_nc || return 1
 
   # Ensure marquee file exists before VLC starts reading it
-  [[ -f "$MARQ_FILE" ]] || clear_marq
+  [[ -f "$MARQ_FILE" && -f "$BIG_MARQ_FILE" ]] || clear_marq
 
   if [[ -f "$VLC_PID_FILE" ]]; then
     local pid
@@ -260,14 +268,16 @@ start_vlc_if_needed() {
 
   log "Starting persistent VLC instance (RC on $RC_HOST:$RC_PORT)"
 
+  # Two on-screen texts, one above the other; position 4 is "top, centred".
+  local big="marq{file=$BIG_MARQ_FILE,position=4,y=$BIG_TEXT_TOP,size=$BIG_TEXT_SIZE}"
+  local small="marq{file=$MARQ_FILE,position=4,y=$TEXT_TOP,size=$TEXT_SIZE}"
+
   cvlc -I dummy \
     --extraintf rc --rc-host "${RC_HOST}:${RC_PORT}" --rc-fake-tty \
     --fullscreen --no-video-title-show --quiet \
     --random --loop \
-    --sub-source=marq \
-    --marq-file="$MARQ_FILE" --marq-refresh=200 \
-    --marq-marquee=" " \
-    --marq-position=0 --marq-size="$TEXT_SIZE" --marq-opacity=255 \
+    --sub-source="$big:$small" \
+    --marq-refresh=200 --marq-marquee=" " --marq-opacity=255 \
     "$PLAYLIST_FILE" &
 
   echo $! > "$VLC_PID_FILE"

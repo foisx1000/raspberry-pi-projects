@@ -1,9 +1,10 @@
 # New Year Video Kiosk
 
 Plays shuffled videos on a Raspberry Pi. On December 31, local time, it
-flashes "10 minutes", "5 minutes" and "3 minutes" over the videos for one
-minute each, starts the countdown video so that its zero falls at midnight,
-then goes back to the videos without it.
+flashes "10 minutes", "5 minutes" and "3 minutes" (with "avant minuit" under
+them) over the videos for one minute each, starts the countdown video so that
+its zero falls at midnight, then goes back to the videos without it. The text
+sizes suit 1080p videos.
 
 ## Setup
 

@@ -12,6 +12,10 @@ it once it plays. VLC skips that dead entry if its random order comes back to
 it, and the order is never restarted. Keep the countdown outside the shuffled
 video folder.
 
+The warnings use two VLC marquees, one per line, because VLC reads only the
+first line of a marquee file. Their sizes and positions are in pixels of the
+video. Messages sent by hand use the small one.
+
 The countdown starts on its own only before midnight: restarting the kiosk in
 that last stretch plays it again, restarting after midnight does not. A
 rehearsal is only held in memory, so a restart ends it.

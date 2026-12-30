@@ -8,13 +8,22 @@ sizes suit 1080p videos.
 
 ## Setup
 
-1. Connect a screen and sign in as `pi` on Raspberry Pi OS. Check the clock
-   and time zone with `timedatectl`.
-2. Put regular videos in this folder's `videos/pool/` and the countdown at
-   `videos/countdown/Countdown_and_fireworks.mp4`. Then, at the top of
-   `new-year-kiosk.sh`, set `COUNTDOWN_ZERO_AT` to the second of that video
-   where its zero shows (now 39). The paths and warnings are set there too.
-3. From this folder, install and start. `install` adds VLC and the other
+1. Use Raspberry Pi OS **Lite** (32-bit on a Zero 1, which cannot run 64-bit).
+   Connect a screen and sign in as `pi`: the user must have that name.
+2. Connect to the Internet and set the time zone. A Zero has no clock of its
+   own, so it takes the time from the Internet.
+
+   ```bash
+   sudo timedatectl set-timezone America/Toronto
+   timedatectl                 # "System clock synchronized: yes"
+   ```
+
+3. Put regular videos in this folder's `videos/pool/` and the countdown at
+   `videos/countdown/Countdown_and_fireworks.mp4`: MP4 (H.264), 1920x1080,
+   30 frames a second at most. Then, at the top of `new-year-kiosk.sh`, set
+   `COUNTDOWN_ZERO_AT` to the second of the countdown video where its zero
+   shows (now 39). The paths and warnings are set there too.
+4. From this folder, install and start. `install` adds VLC and the other
    packages the kiosk needs (Internet needed, several minutes on a Zero) and
    enables playback at boot. Keep the folder in place after installing.
 
@@ -41,10 +50,23 @@ Run these from the same folder on the Pi, including over SSH.
 ./manage.sh uninstall               # Stop and remove the boot service
 ```
 
+## Party Wi-Fi
+
+The Pi has to know the Wi-Fi of the party place before the SD card is protected.
+This saves it without leaving the current network. Replace `THE-PASSWORD`, and
+never write the real one in the repository.
+
+```bash
+sudo nmcli connection add type wifi ifname wlan0 con-name "Fois 1000" ssid "Fois 1000" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "THE-PASSWORD"
+```
+
+To check it, switch the router on and run `sudo nmcli connection up "Fois 1000"`.
+An SSH session drops until your computer is on that network too.
+
 ## Surviving the plug being pulled
 
-Set everything up first (Wi-Fi of the party place, time zone, videos, kiosk):
-once the SD card is protected, changes are forgotten at the next restart.
+Set everything up first (party Wi-Fi, time zone, videos, kiosk): once the SD card
+is protected, changes are forgotten at the next restart.
 
 ```bash
 ./manage.sh readonly   # needs Internet, several minutes on a Zero
@@ -62,8 +84,12 @@ sudo reboot
 sudo reboot
 ```
 
+Then unplug the Pi and plug it back in: the videos should start, and the web
+page should show the right time.
+
 A Pi that restarts without Internet has a wrong time: the countdown then has to
-be started by hand, from the web page or with `./manage.sh countdown`.
+be started by hand, from the web page or with `./manage.sh countdown`, at the
+moment that puts its zero at midnight (23:59:21 with the zero at second 39).
 
 ## Web page
 

@@ -1,8 +1,8 @@
 # New Year Video Kiosk
 
-The original player and command notes came from the repository's ignored
-`tmp/` folder. `new-year-commands.txt` records the old standalone helpers.
-Keep their control filenames compatible with existing Pi installations.
+The control filenames in `kiosk_controls/` (`skip`, `countdown`, `stop`, `text`,
+`clear`) are those of the first kiosk's standalone helpers. Keep them compatible
+with existing Pi installations.
 
 The player and manage.sh use the same kiosk_controls directory beside the
 script. VLC stays open while the script drives it through its local control
@@ -17,8 +17,7 @@ keeps it out of the list. Git ignores the videos themselves.
 
 `manage.sh install` asks apt only for the packages that are missing, so
 installing again works without Internet. It refuses on a protected card, which
-would forget everything at the next restart. The package installation has been
-tried with stand-ins only, not on a real Pi.
+would forget everything at the next restart.
 
 The warnings use two VLC marquees, one per line, because VLC reads only the
 first line of a marquee file. Their sizes and positions are in pixels of the
@@ -47,21 +46,5 @@ partition writable while the overlay is on, so `writable` edits the fstab on the
 card itself. `status` looks at the real root file system. A Pi Zero has no
 clock: after a restart it starts from an old time until Internet time arrives.
 The kiosk reads the clock at every turn of its loop, so it then follows without
-a restart. These commands have been tried with stand-ins only, not on a real Pi.
-
-## Trying it without a Pi
-
-`tools/faux-pi.sh` runs the kiosk in a GitHub Codespace with made-up videos and
-shows the screen in the browser. From the root of the repository:
-
-```bash
-bash "New Year Video Kiosk/tools/faux-pi.sh"
-```
-
-To try your own videos, put them in `videos/pool/` and `videos/countdown/` as
-on a Pi, then run it again. The script lists each one with its length and format.
-Where there are none, it links made-up ones there, kept in `/home/pi/made-up`,
-and removes those links at the next run.
-
-It does not show how smoothly a real Pi plays, the TV output, or the start at
-boot. It refuses to run outside a Codespace, because it replaces `systemctl`.
+a restart. Neither these commands nor the package installation has been
+verified on a real Pi yet.

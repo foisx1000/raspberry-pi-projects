@@ -135,12 +135,10 @@ function countdownState() {
   return countdown ? countdown.state : 'idle';
 }
 
-// The countdown reaches VLC under another name, so it has its own label.
 function showVideo() {
   const line = $('video');
-  const name = countdown && countdown.state === 'playing' ? 'Vidéo du décompte' : video;
-  const text = 'En ce moment : ' + name;
-  line.hidden = gap === null || !name;
+  const text = 'En ce moment : ' + video;
+  line.hidden = gap === null || !video;
   if (line.textContent !== text) line.textContent = text;
 }
 

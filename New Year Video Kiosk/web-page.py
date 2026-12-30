@@ -89,7 +89,7 @@ class Player:
             self.name = None  # nothing is playing
 
 
-def status(countdown_file, schedule_file, player):
+def status(countdown_file, schedule_file, player, countdown_video):
     """The Pi's clock, the video, the last countdown and the midnight list."""
     try:
         with open(countdown_file, encoding="utf-8") as file:
@@ -98,9 +98,10 @@ def status(countdown_file, schedule_file, player):
     except (OSError, ValueError):
         countdown = None
     # During the countdown the kiosk itself keeps VLC busy with questions, and
-    # the page already knows what is playing.
-    video = None
-    if not (countdown and countdown["state"] == "playing"):
+    # VLC only knows the video by its shortcut: give the real file name.
+    if countdown and countdown["state"] == "playing":
+        video = os.path.basename(countdown_video)
+    else:
         video = player.video()
     now = time.time()
     return {
@@ -118,6 +119,7 @@ class Handler(BaseHTTPRequestHandler):
     countdown_file = ""  # written by the kiosk
     schedule_file = ""  # written by the kiosk
     player = None
+    countdown_video = ""
 
     def reply(self, status, kind="text/plain", body=b""):
         self.send_response(status)
@@ -132,7 +134,12 @@ class Handler(BaseHTTPRequestHandler):
             with open(PAGE, "rb") as file:
                 self.reply(200, "text/html", file.read())
         elif self.path == "/status":
-            state = status(self.countdown_file, self.schedule_file, self.player)
+            state = status(
+                self.countdown_file,
+                self.schedule_file,
+                self.player,
+                self.countdown_video,
+            )
             body = json.dumps(state).encode()
             self.reply(200, "application/json", body)
         else:
@@ -171,6 +178,7 @@ def main():
     Handler.countdown_file = sys.argv[3]
     Handler.schedule_file = sys.argv[4]
     Handler.player = Player(int(sys.argv[5]))
+    Handler.countdown_video = sys.argv[6]
     with ThreadingHTTPServer(("", int(sys.argv[2])), Handler) as server:
         server.serve_forever()
 

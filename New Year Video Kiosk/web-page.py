@@ -23,8 +23,23 @@ def write_control(folder, name, content):
     os.replace(temporary, os.path.join(folder, name))
 
 
-def status(countdown_file):
-    """The Pi's clock, and the last countdown the kiosk launched, if any."""
+def schedule(schedule_file):
+    """What the kiosk plans around midnight, and what it has done."""
+    try:
+        with open(schedule_file, encoding="utf-8") as file:
+            first, *lines = file.read().splitlines()
+        kind, midnight = first.split()
+        steps = []
+        for line in lines:
+            name, at, done = line.split()
+            steps.append({"name": name, "at": int(at), "done": int(done)})
+        return {"test": kind == "test", "midnight": int(midnight), "steps": steps}
+    except (OSError, ValueError):
+        return None
+
+
+def status(countdown_file, schedule_file):
+    """The Pi's clock, the last countdown launched and the midnight list."""
     try:
         with open(countdown_file, encoding="utf-8") as file:
             state, since = file.read().split()
@@ -36,6 +51,7 @@ def status(countdown_file):
         "now": int(now * 1000),
         "offset": time.localtime(now).tm_gmtoff // 60,
         "countdown": countdown,
+        "schedule": schedule(schedule_file),
     }
 
 
@@ -43,6 +59,7 @@ class Handler(BaseHTTPRequestHandler):
     timeout = 10
     controls = ""  # folder watched by the kiosk
     countdown_file = ""  # written by the kiosk
+    schedule_file = ""  # written by the kiosk
 
     def reply(self, status, kind="text/plain", body=b""):
         self.send_response(status)
@@ -57,7 +74,8 @@ class Handler(BaseHTTPRequestHandler):
             with open(PAGE, "rb") as file:
                 self.reply(200, "text/html", file.read())
         elif self.path == "/status":
-            body = json.dumps(status(self.countdown_file)).encode()
+            state = status(self.countdown_file, self.schedule_file)
+            body = json.dumps(state).encode()
             self.reply(200, "application/json", body)
         else:
             self.reply(404)
@@ -79,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
             content = ""
         elif action == "text" and body:
             content = body.replace("%", "%%")  # VLC reads % as a date code
-        elif action == "rehearsal" and body in ("0", "4"):
+        elif action == "rehearsal" and body in ("0", "4", "11"):
             content = body
         else:
             return self.reply(400)
@@ -93,6 +111,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     Handler.controls = sys.argv[1]
     Handler.countdown_file = sys.argv[3]
+    Handler.schedule_file = sys.argv[4]
     with ThreadingHTTPServer(("", int(sys.argv[2])), Handler) as server:
         server.serve_forever()
 

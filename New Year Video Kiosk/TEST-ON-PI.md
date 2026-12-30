@@ -80,8 +80,11 @@ Last, unplug the Pi and plug it back in: the videos should start by themselves.
 On a phone on the same Wi-Fi, open `http://raspberrypi.local:8080`. If it does
 not open, use the Pi's address (`hostname -I`) with `:8080`. The buttons are in
 French. Check that the time shown is right, then try "Suivante" (next
-video) and a message with "Afficher 10 secondes" (show for 10 seconds). The
-line under the time says whether the countdown was launched.
+video) and a message with "Afficher 10 secondes" (show for 10 seconds).
+
+"Test complet (11 min)" runs the whole midnight sequence. The list under the
+time ticks each step when the Pi does it, and turns a line red if it did not.
+A tick does not prove the TV shows it, so look at the screen too.
 
 ## 6. Tell us
 

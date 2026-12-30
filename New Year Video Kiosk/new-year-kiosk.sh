@@ -23,6 +23,7 @@ PLAYLIST_FILE="$STATE_DIR/loop.m3u"
 COUNTDOWN_LINK="$STATE_DIR/countdown_now.mp4"  # shortcut handed to VLC
 VLC_PID_FILE="$STATE_DIR/vlc.pid"
 COUNTDOWN_STATUS="$STATE_DIR/countdown_status"  # shown on the web page
+SCHEDULE_FILE="$STATE_DIR/schedule"             # shown on the web page
 
 # Marquee file that VLC reads
 MARQ_FILE="$STATE_DIR/marq.txt"
@@ -128,6 +129,7 @@ handle_rehearsal_control() {
   update_clock
   REHEARSAL_MIDNIGHT=$(( NOW + 10#$minutes * 60 ))
   COUNTDOWN_PLAYED_FOR=""
+  SCHEDULE_FOR=0  # a new test, or a cancelled one: start a new midnight list
   log "Rehearsal: midnight in $minutes minutes."
 }
 
@@ -201,16 +203,72 @@ handle_text_control() {
   fi
 }
 
+# ---------- Midnight list, for the web page ----------
+# First line: "real" or "test", and the midnight. Then one line per step: name,
+# planned time, and when it was done (0: not yet, -1: was already too late).
+SCHEDULE_FOR=0  # the midnight the list is about
+STEP_NAMES=() STEP_AT=() STEP_DONE=()
+
+write_schedule() {
+  local kind="$1" i
+  {
+    printf '%s %s\n' "$kind" "$SCHEDULE_FOR"
+    for i in "${!STEP_NAMES[@]}"; do
+      printf '%s %s %s\n' "${STEP_NAMES[i]}" "${STEP_AT[i]}" "${STEP_DONE[i]}"
+    done
+  } > "$SCHEDULE_FILE.$$"
+  mv -f "$SCHEDULE_FILE.$$" "$SCHEDULE_FILE"
+}
+
+add_step() { # name, planned time, seconds during which it can still happen
+  local state=0
+  if (( NOW >= $2 + $3 )); then state=-1; fi
+  STEP_NAMES+=("$1") STEP_AT+=("$2") STEP_DONE+=("$state")
+}
+
+# Starts a new list when the midnight being waited for changes. Once a midnight
+# has passed, its list stays for 10 minutes so the results can be read.
+refresh_schedule() {
+  (( MIDNIGHT == SCHEDULE_FOR )) && return 0
+  (( NOW >= SCHEDULE_FOR && NOW < SCHEDULE_FOR + 600 && NOW < MIDNIGHT - 660 )) && return 0
+
+  SCHEDULE_FOR="$MIDNIGHT"
+  SCHEDULE_KIND="real"
+  [[ -z "$REHEARSAL_MIDNIGHT" ]] || SCHEDULE_KIND="test"
+  STEP_NAMES=() STEP_AT=() STEP_DONE=()
+  local minutes
+  for minutes in $WARNING_MINUTES; do
+    add_step "$minutes" $(( MIDNIGHT - minutes * 60 )) "$WARNING_SECONDS"
+  done
+  add_step video $(( MIDNIGHT - COUNTDOWN_ZERO_AT )) "$COUNTDOWN_ZERO_AT"
+  write_schedule "$SCHEDULE_KIND"
+}
+
+mark_step() { # usage: mark_step NAME
+  (( MIDNIGHT == SCHEDULE_FOR )) || return 0
+  local i
+  for i in "${!STEP_NAMES[@]}"; do
+    if [[ "${STEP_NAMES[i]}" == "$1" && "${STEP_DONE[i]}" == 0 ]]; then
+      STEP_DONE[i]="$NOW"
+      write_schedule "$SCHEDULE_KIND"
+    fi
+  done
+}
+
 # ---------- New year warnings ----------
 WARNING_SHOWN=""
 
 # Called every turn of the loop: flashes "10 minutes" and the others.
 update_warning() {
   local minutes since text=""
+  refresh_schedule
   for minutes in $WARNING_MINUTES; do
     since=$(( NOW - (MIDNIGHT - minutes * 60) ))
     if (( since >= 0 && since < WARNING_SECONDS )); then
-      [[ -n "$WARNING_SHOWN" ]] || log "Flashing: $minutes minutes"
+      if [[ -z "$WARNING_SHOWN" ]]; then
+        log "Flashing: $minutes minutes"
+        mark_step "$minutes"
+      fi
       # One second shown, one second hidden.
       if (( since % 2 == 0 )); then text="$minutes minutes"; else text="$MARQ_BLANK"; fi
       break
@@ -348,6 +406,7 @@ play_countdown() {
     # VLC answers with the video being played, then the seconds played.
     reply="$(vlc_rc $'status\nget_time')"
     if [[ "$reply" == *"new input:"*"$name"* ]]; then
+      if (( ! seen )) && [[ "$mode" == "auto" ]]; then mark_step video; fi
       seen=1
       position="$(awk '/^[> ]*[0-9]+[[:space:]]*$/ { gsub(/[^0-9]/, ""); print; exit }' <<<"$reply")"
       # The file is open by now, so the shortcut can go.
@@ -377,7 +436,7 @@ start_web_page() {
     log "No python3: the web page is off."
     return 0
   fi
-  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" "$COUNTDOWN_STATUS" &
+  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" "$COUNTDOWN_STATUS" "$SCHEDULE_FILE" &
   WEB_PID=$!
   trap 'kill "$WEB_PID" 2>/dev/null' EXIT
 }
@@ -391,7 +450,7 @@ log "Marquee file:  $MARQ_FILE"
 log "Web page:      port $WEB_PORT"
 
 clear_marq
-rm -f "$COUNTDOWN_STATUS" # not launched yet since this start
+rm -f "$COUNTDOWN_STATUS" "$SCHEDULE_FILE" # nothing done yet since this start
 start_web_page
 
 while true; do

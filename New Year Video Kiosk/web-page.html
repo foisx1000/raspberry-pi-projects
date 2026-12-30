@@ -10,13 +10,35 @@
   /* Layout only: colours, fonts and sizes come from the style above. */
   main { max-width: 420px; margin: 0 auto; padding: 20px 20px 90px; }
   section { margin-bottom: 16px; }
-  h3 { margin-top: 0; }
+  h3:first-child { margin-top: 0; }
   button, input { box-sizing: border-box; width: 100%; margin: 6px 0; padding-top: 16px; padding-bottom: 16px; }
   #heure { margin: 0; font-variant-numeric: tabular-nums; }
   #etat { position: fixed; left: 20px; right: 20px; bottom: 12px; margin: 0; text-align: center; background-color: var(--f1000-carte, Canvas); }
+  /* Icons at 20px, one of the sizes of the FOIS 1000 Design System. */
+  .icone { width: 20px; height: 20px; flex: none; fill: currentColor; vertical-align: -4px; }
+  button .icone { margin-right: 8px; }
+  #suivi { list-style: none; margin: 0; padding: 0; }
+  /* A long result goes on its own line rather than squeezing the name. */
+  #suivi li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; margin: 6px 0; }
+  #suivi span { margin-left: auto; }
+  #suivi .fait .icone { color: var(--f1000-vert, green); }
 </style>
 </head>
 <body>
+<!-- Phosphor Icons, MIT License, copyright 2023 Phosphor Icons, taken from the
+     FOIS 1000 Design System: filled on buttons, outline next to information. -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+  <symbol id="i-next" viewBox="0 0 256 256"><path d="M208,40V216a8,8,0,0,1-16,0V146.77L72.43,221.55A15.95,15.95,0,0,1,48,208.12V47.88A15.95,15.95,0,0,1,72.43,34.45L192,109.23V40a8,8,0,0,1,16,0Z"></path><rect x="188" y="32" width="24" height="192" rx="12"></rect></symbol>
+  <symbol id="i-send" viewBox="0 0 256 256"><path d="M231.4,44.34s0,.1,0,.15l-58.2,191.94a15.88,15.88,0,0,1-14,11.51q-.69.06-1.38.06a15.86,15.86,0,0,1-14.42-9.15L107,164.15a4,4,0,0,1,.77-4.58l57.92-57.92a8,8,0,0,0-11.31-11.31L96.43,148.26a4,4,0,0,1-4.58.77L17.08,112.64a16,16,0,0,1,2.49-29.8l191.94-58.2.15,0A16,16,0,0,1,231.4,44.34Z"></path></symbol>
+  <symbol id="i-trash" viewBox="0 0 256 256"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM112,168a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm0-120H96V40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8Z"></path></symbol>
+  <symbol id="i-play" viewBox="0 0 256 256"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"></path></symbol>
+  <symbol id="i-clock" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z"></path></symbol>
+  <symbol id="i-undo" viewBox="0 0 256 256"><path d="M228,128a100,100,0,0,1-98.66,100H128a99.39,99.39,0,0,1-68.62-27.29,12,12,0,0,1,16.48-17.45,76,76,0,1,0-1.57-109c-.13.13-.25.25-.39.37L54.89,92H72a12,12,0,0,1,0,24H24a12,12,0,0,1-12-12V56a12,12,0,0,1,24,0V76.72L57.48,57.06A100,100,0,0,1,228,128Z"></path></symbol>
+  <symbol id="i-check" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></symbol>
+  <symbol id="i-time" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></symbol>
+  <symbol id="i-warning" viewBox="0 0 256 256"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"></path></symbol>
+</svg>
+
 <main>
   <img class="f1000-logo" src="https://foisx1000.github.io/Charte-graphique/logos/svg/logo-vert-sans-marge.svg" alt="Fois 1000">
   <h1>Nouvel An</h1>
@@ -26,38 +48,41 @@
     <p id="heure" class="f1000-texte-mince">--:--:--</p>
     <p id="date" class="f1000-petit">…</p>
     <p id="decompte" role="status"></p>
+    <h3 id="minuit" hidden></h3>
+    <ul id="suivi"></ul>
   </section>
 
   <section class="f1000-carte">
     <h3>Vidéo</h3>
-    <button type="button" data-action="skip">Suivante</button>
+    <button type="button" data-action="skip"><svg class="icone" aria-hidden="true"><use href="#i-next"></use></svg>Suivante</button>
   </section>
 
   <section class="f1000-carte">
     <h3>Message</h3>
     <form id="message">
       <input id="texte" maxlength="60" placeholder="Bonne année !" autocomplete="off" aria-label="Message">
-      <button>Afficher 10 secondes</button>
+      <button><svg class="icone" aria-hidden="true"><use href="#i-send"></use></svg>Afficher 10 secondes</button>
     </form>
-    <button type="button" data-action="clear" class="f1000-bouton-secondaire">Effacer le message</button>
+    <button type="button" data-action="clear" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-trash"></use></svg>Effacer le message</button>
   </section>
 
   <section class="f1000-carte">
     <h3>Décompte 60 sec</h3>
-    <button type="button" data-action="countdown" data-confirm="Lancer le décompte maintenant ?">Lancer</button>
+    <button type="button" data-action="countdown" data-confirm="Lancer le décompte maintenant ?"><svg class="icone" aria-hidden="true"><use href="#i-play"></use></svg>Lancer</button>
   </section>
 
   <section class="f1000-carte">
     <h3>Tests</h3>
-    <button type="button" data-action="rehearsal" data-body="4" data-confirm="Faire comme s'il était minuit moins 4 ?" class="f1000-bouton-secondaire">Minuit dans 4 minutes</button>
-    <button type="button" data-action="rehearsal" data-body="0" class="f1000-bouton-secondaire">Annuler le test</button>
+    <button type="button" data-action="rehearsal" data-body="4" data-confirm="Faire comme s'il était minuit moins 4 ?" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-clock"></use></svg>Minuit dans 4 minutes</button>
+    <button type="button" data-action="rehearsal" data-body="11" data-confirm="Faire comme s'il était minuit moins 11 ?" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-clock"></use></svg>Test complet (11 min)</button>
+    <button type="button" data-action="rehearsal" data-body="0" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-undo"></use></svg>Annuler le test</button>
   </section>
 
   <p id="etat" class="f1000-carte" role="status" hidden></p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let gap = null, offset = 0, countdown = null, hideStatus;
+let gap = null, offset = 0, countdown = null, plan = null, hideStatus;
 
 function say(text, failed) {
   const box = $('etat');
@@ -93,6 +118,7 @@ $('message').addEventListener('submit', async event => {
 
 // A moment on the Pi's own clock, as "2026-12-31T23:59:21".
 const onThePi = milliseconds => new Date(milliseconds + offset * 60000).toISOString();
+const timeOnThePi = seconds => onThePi(seconds * 1000).slice(11, 19);
 
 function showCountdown() {
   const line = $('decompte');
@@ -101,13 +127,47 @@ function showCountdown() {
     text = 'Décompte pas encore lancé';
     style = 'f1000-petit';
   } else if (gap !== null) {
-    const at = onThePi(countdown.since * 1000).slice(11, 16);
+    const at = timeOnThePi(countdown.since).slice(0, 5);
     if (countdown.state === 'playing') { text = 'Décompte en cours, lancé à ' + at; style = 'f1000-accent'; }
     if (countdown.state === 'done') text = 'Décompte lancé à ' + at + ' (terminé)';
     if (countdown.state === 'failed') { text = 'Le décompte n\'a pas démarré (' + at + ')'; style = 'f1000-erreur'; }
   }
   if (line.textContent !== text) line.textContent = text;
   line.className = style;
+}
+
+// What the kiosk plans around midnight, and what it has really done.
+function showPlan() {
+  const title = $('minuit'), list = $('suivi');
+  list.textContent = '';
+  title.hidden = gap === null || !plan;
+  if (title.hidden) return;
+  title.textContent = plan.test
+    ? 'Test : minuit à ' + timeOnThePi(plan.midnight)
+    : 'Suivi de minuit, le ' + onThePi((plan.midnight - 1) * 1000).slice(8, 10) + ' déc.';
+
+  const now = (Date.now() + gap) / 1000;
+  for (const step of plan.steps) {
+    const video = step.name === 'video', e = video ? 'e' : '';
+    let icon = 'time', style = 'f1000-petit', text = 'prévu' + e + ' à ' + timeOnThePi(step.at);
+    if (step.done > 0) {
+      icon = 'check';
+      style = 'fait';
+      text = (video ? 'lancée à ' : 'affiché à ') + timeOnThePi(step.done);
+    } else if (step.done < 0) {
+      text = 'déjà passé' + e;
+    } else if (now > step.at + 10) {
+      icon = 'warning';
+      style = 'f1000-erreur';
+      text = (video ? 'pas lancée à ' : 'pas affiché à ') + timeOnThePi(step.at);
+    }
+    const row = document.createElement('li'), when = document.createElement('span');
+    row.className = style;
+    row.innerHTML = '<svg class="icone" aria-hidden="true"><use href="#i-' + icon + '"></use></svg>';
+    when.textContent = text;
+    row.append(video ? 'Vidéo du décompte' : '« ' + step.name + ' minutes »', when);
+    list.append(row);
+  }
 }
 
 function tick() {
@@ -120,6 +180,7 @@ function tick() {
     $('date').textContent = pi.slice(0, 10);
   }
   showCountdown();
+  showPlan();
 }
 
 // Asked every 2 seconds; the clock ticks in between.
@@ -131,6 +192,7 @@ async function sync() {
     gap = state.now - Date.now();
     offset = state.offset;
     countdown = state.countdown;
+    plan = state.schedule;
   } catch (error) {
     gap = null;
   }

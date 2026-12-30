@@ -52,8 +52,9 @@ Run these from the same folder on the Pi, including over SSH.
 
 From a phone or a computer on the same Wi-Fi, open
 `http://raspberrypi.local:8080`, or the Pi's address (`hostname -I`) with
-`:8080`. It shows the Pi's time and whether the countdown was launched, and has
-buttons for the countdown, the next video, a message and a rehearsal
+`:8080`. It shows the Pi's time, whether the countdown was launched, and a list
+of what the kiosk did around midnight (each warning, then the countdown). It
+has buttons for the countdown, the next video, a message and a rehearsal
 ("Tests"). There is no password: anyone on that Wi-Fi can use it.
 
 See [AGENTS.md](AGENTS.md) for maintenance notes.

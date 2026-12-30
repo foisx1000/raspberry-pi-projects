@@ -18,9 +18,11 @@ video. Messages sent by hand use the small one.
 
 The web page (`web-page.py` and `web-page.html`, started by the kiosk script)
 only writes the same control files as `manage.sh`, so the kiosk logic stays in
-one place. The countdown line it shows comes from
-`~/.kiosk_state/countdown_status`, which the kiosk writes. The page needs only
-the Python standard library. Its style and logo load from foisx1000.github.io,
+one place. What it shows comes from two files the kiosk writes in
+`~/.kiosk_state`: `countdown_status` and `schedule` (the midnight list, kept
+for 10 minutes after a midnight has passed). A step is ticked when the kiosk
+writes the warning or VLC reports the countdown, not when it is seen on the
+TV. The page needs only the Python standard library. Its style and logo load from foisx1000.github.io,
 so it is plain without Internet.
 
 The countdown starts on its own only before midnight: restarting the kiosk in

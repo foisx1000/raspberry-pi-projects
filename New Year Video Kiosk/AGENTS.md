@@ -31,6 +31,16 @@ The countdown starts on its own only before midnight: restarting the kiosk in
 that last stretch plays it again, restarting after midnight does not. A
 rehearsal is only held in memory, so a restart ends it.
 
+The party Pi is unplugged without a shutdown, so `manage.sh readonly` turns on
+the overlay file system of `raspi-config`. It works around two faults noted in
+the other kiosks' TODO.md: `raspi-config` reports no error when the
+`overlayroot` package could not be downloaded, and cannot make the boot
+partition writable while the overlay is on, so `writable` edits the fstab on the
+card itself. `status` looks at the real root file system. A Pi Zero has no
+clock: after a restart it starts from an old time until Internet time arrives.
+The kiosk reads the clock at every turn of its loop, so it then follows without
+a restart. These commands have been tried with stand-ins only, not on a real Pi.
+
 ## Trying it without a Pi
 
 `tools/faux-pi.sh` runs the kiosk in a GitHub Codespace with made-up videos and

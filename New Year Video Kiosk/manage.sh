@@ -35,7 +35,61 @@ case "$command_name" in
         sudo systemctl "$command_name" "$service"
         ;;
     status)
+        # The card first: systemctl ends with an error when the kiosk is stopped.
+        if command -v raspi-config >/dev/null; then
+            # Look at the real root, not at what was asked: protected means
+            # changes are only held in memory.
+            now=writable
+            [[ "$(findmnt -n -o FSTYPE /)" == overlay ]] && now=protected
+            next=writable
+            [[ "$(raspi-config nonint get_overlay_conf)" == 0 ]] && next=protected
+            echo "SD card: $now now, $next after the next restart"
+        else
+            echo "SD card: unknown (not a Raspberry Pi)"
+        fi
         systemctl status "$service" --no-pager
+        ;;
+    readonly)
+        if ! command -v raspi-config >/dev/null; then
+            echo "This only works on a Raspberry Pi." >&2
+            exit 1
+        fi
+        # What is installed after the protection does not stick.
+        if ! systemctl is-enabled --quiet "$service"; then
+            echo "Install the kiosk first with ./manage.sh install" >&2
+            exit 1
+        fi
+        sudo raspi-config nonint do_overlayfs 0 || true
+        # Without Internet the needed package is not installed, yet raspi-config
+        # reports no error: the card would stay writable without a word.
+        package=$(dpkg-query -W -f='${Status}' overlayroot 2>/dev/null || true)
+        if [[ "$package" != *"ok installed"* || "$(raspi-config nonint get_overlay_conf)" != 0 ]]; then
+            sudo raspi-config nonint do_overlayfs 1 || true
+            echo "The SD card is NOT protected. Connect the Pi to the Internet and try again." >&2
+            exit 1
+        fi
+        echo "The SD card will be protected after: sudo reboot"
+        echo "From then on, anything you change is forgotten at the next restart."
+        echo "To change something: ./manage.sh writable, then sudo reboot."
+        ;;
+    writable)
+        if ! command -v raspi-config >/dev/null; then
+            echo "This only works on a Raspberry Pi." >&2
+            exit 1
+        fi
+        sudo raspi-config nonint do_overlayfs 1
+        # While the card is protected, raspi-config cannot make the boot
+        # partition writable again: change the setting on the card itself.
+        if [[ "$(findmnt -n -o FSTYPE /)" == overlay ]]; then
+            fstab=/media/root-ro/etc/fstab
+            sudo mount -o remount,rw /media/root-ro
+            fixed=$(sed -E '/[[:space:]]\/boot(\/firmware)?[[:space:]]/ s/defaults,ro/defaults/' "$fstab")
+            # Written in place: replacing the file would keep the card busy.
+            printf '%s\n' "$fixed" | sudo tee "$fstab" >/dev/null
+            # The restart that follows protects the card anyway if this fails.
+            sudo mount -o remount,ro /media/root-ro || true
+        fi
+        echo "Now run: sudo reboot. After that, changes stick again."
         ;;
     log)
         tail -n 100 /home/pi/vlc_kiosk.log
@@ -70,7 +124,7 @@ case "$command_name" in
         fi
         ;;
     *)
-        echo "Usage: $0 install|uninstall|start|stop|restart|status|log|skip|countdown|text MESSAGE|clear|rehearsal [MINUTES]" >&2
+        echo "Usage: $0 install|uninstall|start|stop|restart|status|readonly|writable|log|skip|countdown|text MESSAGE|clear|rehearsal [MINUTES]" >&2
         exit 1
         ;;
 esac

@@ -47,6 +47,30 @@ Run these from the same folder on the Pi, including over SSH.
 ./manage.sh uninstall               # Stop and remove the boot service
 ```
 
+## Surviving the plug being pulled
+
+Set everything up first (Wi-Fi of the party place, time zone, videos, kiosk):
+once the SD card is protected, changes are forgotten at the next restart.
+
+```bash
+./manage.sh readonly   # needs Internet, several minutes on a Zero
+sudo reboot
+./manage.sh status     # SD card: protected now, protected after the next restart
+```
+
+To change something later:
+
+```bash
+./manage.sh writable
+sudo reboot
+# make the change
+./manage.sh readonly
+sudo reboot
+```
+
+A Pi that restarts without Internet has a wrong time: the countdown then has to
+be started by hand, from the web page or with `./manage.sh countdown`.
+
 ## Web page
 
 From a phone or a computer on the same Wi-Fi, open

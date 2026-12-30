@@ -9,6 +9,7 @@ the fake one cannot: smooth playback, the TV, the clock and the start at boot.
 - Raspberry Pi OS **Lite**, 32-bit: a Zero 1 cannot run 64-bit, and the kiosk
   starts VLC without a desktop.
 - The Pi is on Wi-Fi with Internet. It has no clock of its own.
+- The party Pi will be unplugged without a shutdown: finish with steps 6 and 7.
 
 ## 1. Get the branch
 
@@ -72,7 +73,8 @@ bash manage.sh rehearsal       # pretends midnight is in 11 minutes
 While it runs, watch for: stutter (mostly while the text flashes), text that is
 cut off, a black screen or the text console between videos.
 
-Last, unplug the Pi and plug it back in: the videos should start by themselves.
+Last, run `sudo reboot`: the videos should start by themselves. Do not pull
+the plug before step 7.
 
 ## 5. The web page
 
@@ -85,13 +87,63 @@ video) and a message with "Afficher 10 secondes" (show for 10 seconds).
 time ticks each step when the Pi does it, and turns a line red if it did not.
 A tick does not prove the TV shows it, so look at the screen too.
 
-## 6. Tell us
+## 6. Save the party Wi-Fi
+
+The Pi must know the "Fois 1000" network **before** step 7, or it forgets it at
+each restart. This saves it without leaving the network you are on. Replace
+`THE-PASSWORD`, and never write the real one in the repository.
+
+```bash
+sudo nmcli connection add type wifi ifname wlan0 con-name "Fois 1000" ssid "Fois 1000" wifi-sec.key-mgmt wpa-psk wifi-sec.psk "THE-PASSWORD"
+```
+
+To check it, switch the router on and run `sudo nmcli connection up "Fois 1000"`.
+Your SSH session drops until your computer is on that network too.
+
+## 7. Protect the SD card (last)
+
+Once protected, the Pi can be unplugged at any time. Anything changed afterwards
+is forgotten at the next restart, so first finish steps 1 to 6 and put the final
+videos on. This needs Internet and takes several minutes on a Zero.
+
+```bash
+bash manage.sh readonly
+sudo reboot
+```
+
+After the restart:
+
+```bash
+bash manage.sh status        # SD card: protected now, protected after the next restart
+bash manage.sh rehearsal     # run the test once more, protected
+```
+
+Then unplug the Pi and plug it back in. The videos should start, the web page
+should open and show the right time.
+
+To change something later (`git pull`, a new video):
+
+```bash
+bash manage.sh writable
+sudo reboot
+# make the change
+bash manage.sh readonly
+sudo reboot
+```
+
+**On the night:** a Pi that restarts without Internet has a wrong time (the web
+page shows it). Then start the countdown by hand with "Lancer", when its zero
+will fall at midnight: at 23:59:21 with last year's video.
+
+## 8. Tell us
 
 - Smooth or not, with and without the text?
 - Which address opened the web page?
 - At what stopwatch time did the zero show?
 - Will the router have Internet on December 31?
 - Does the Wi-Fi reach the room of the party?
-- Then copy what this prints: `bash manage.sh log`
+- After unplugging the protected Pi, did the videos and the right time come back?
+- Then copy what these print: `bash manage.sh status` and `bash manage.sh log`
 
-After a change on our side: `git pull && bash manage.sh restart`.
+After a change on our side: `git pull && bash manage.sh restart` (if the card is
+protected, follow the steps under 7).

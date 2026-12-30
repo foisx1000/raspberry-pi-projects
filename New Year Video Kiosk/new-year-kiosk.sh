@@ -26,11 +26,13 @@ VLC_PID_FILE="$STATE_DIR/vlc.pid"
 # Marquee file that VLC reads
 MARQ_FILE="$STATE_DIR/marq.txt"
 BIG_MARQ_FILE="$STATE_DIR/marq_big.txt"  # VLC reads one line per file
-MARQ_BLANK=$'\u00A0'   # non-breaking space so it is never "empty"
+MARQ_BLANK=$'\xc2\xa0' # non-breaking space (UTF-8) so it is never "empty"
 
 # VLC RC interface (localhost only)
 RC_HOST="127.0.0.1"
 RC_PORT="4212"
+
+WEB_PORT="8080"  # web page with the buttons, see web-page.py
 
 # --------- NEW YEAR SCHEDULE ----------
 # Midnight is the end of December 31, local time.
@@ -356,14 +358,30 @@ play_countdown() {
   log "Countdown over."
 }
 
+# ---------- Web page ----------
+WEB_PID=""
+
+# A failure here only costs the web page, never the videos.
+start_web_page() {
+  if ! command -v python3 >/dev/null 2>&1; then
+    log "No python3: the web page is off."
+    return 0
+  fi
+  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" &
+  WEB_PID=$!
+  trap 'kill "$WEB_PID" 2>/dev/null' EXIT
+}
+
 # --------- MAIN LOOP ----------
 log "Starting kiosk loop."
 log "Random videos: $VIDEO_DIR"
 log "Countdown:     $COUNTDOWN_VIDEO"
 log "Controls:      $CONTROL_DIR (skip, countdown, stop, text, clear, rehearsal)"
 log "Marquee file:  $MARQ_FILE"
+log "Web page:      port $WEB_PORT"
 
 clear_marq
+start_web_page
 
 while true; do
   if consume_file "stop"; then panic_stop; fi

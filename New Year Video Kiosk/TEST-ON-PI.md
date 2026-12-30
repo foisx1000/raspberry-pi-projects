@@ -2,7 +2,6 @@
 
 The kiosk has only run on a fake Pi, with no real Pi hardware. This checks what
 the fake one cannot: smooth playback, the TV, the clock and the start at boot.
-The web page is not there yet.
 
 ## Before you start
 
@@ -15,7 +14,7 @@ The web page is not there yet.
 
 ```bash
 sudo apt update
-sudo apt install -y git vlc netcat-openbsd
+sudo apt install -y git vlc netcat-openbsd python3
 git clone -b NYE-2027 https://github.com/foisx1000/raspberry-pi-projects.git
 cd "raspberry-pi-projects/New Year Video Kiosk"
 ```
@@ -76,9 +75,17 @@ Last, unplug the Pi and plug it back in: the videos should start by themselves.
 `bash manage.sh rehearsal` runs the whole 11 minutes, with "10 minutes" and
 "5 minutes" too.
 
-## 5. Tell us
+## 5. The web page
+
+On a phone on the same Wi-Fi, open `http://raspberrypi.local:8080`. If it does
+not open, use the Pi's address (`hostname -I`) with `:8080`. The buttons are in
+French. Check that the time shown is right, then try "Vidéo suivante" (next
+video) and a message with "Afficher 10 secondes" (show for 10 seconds).
+
+## 6. Tell us
 
 - Smooth or not, with and without the text?
+- Which address opened the web page?
 - At what stopwatch time did the zero show?
 - Will the router have Internet on December 31?
 - Does the Wi-Fi reach the room of the party?

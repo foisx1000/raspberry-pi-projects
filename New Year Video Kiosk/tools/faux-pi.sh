@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fake Raspberry Pi, to try the kiosk in a GitHub Codespace without a Pi.
-# The screen is shown in the browser, on port 6080.
+# The screen is shown in the browser, on port 6080, and the web page on 8080.
 #
 # Run from the root of the repository:
 #   bash "New Year Video Kiosk/tools/faux-pi.sh"
@@ -23,11 +23,12 @@ font=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf
 
 echo "1/4 Installing (a few minutes the first time)..."
 sudo apt-get update -qq || true
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vlc netcat-openbsd ffmpeg fonts-dejavu-core xvfb x11vnc novnc websockify >/dev/null
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq vlc netcat-openbsd ffmpeg fonts-dejavu-core xvfb x11vnc novnc websockify python3 >/dev/null
 
 echo "2/4 Preparing the videos..."
 # Stop the previous run before touching its videos.
 pkill -f new-year-kiosk.sh || true
+pkill -f web-page.py || true
 pkill -x vlc || true
 sleep 1
 sudo mkdir -p /home/pi/Videos/Loop /home/pi/Videos/Countdown
@@ -105,5 +106,8 @@ for video in "${own_loop[@]}" "${own_countdown[@]}"; do
 done
 
 echo
-echo "READY. Open this address:"
+echo "READY. The screen of the fake Pi:"
 echo "https://$CODESPACE_NAME-6080.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN/vnc.html?autoconnect=true&resize=scale"
+echo
+echo "The web page with the buttons (port 8080, http://localhost:8080):"
+echo "https://$CODESPACE_NAME-8080.$GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN/"

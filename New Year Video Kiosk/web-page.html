@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiosque Nouvel An</title>
+<!-- Fois 1000 look. Without Internet the page is plain but still works. -->
+<link rel="stylesheet" href="https://foisx1000.github.io/Charte-graphique/fois1000.css">
+<style>
+  /* Layout only: colours, fonts and sizes come from the style above. */
+  main { max-width: 420px; margin: 0 auto; padding: 20px 20px 90px; }
+  section { margin-bottom: 16px; }
+  h3 { margin-top: 0; }
+  button, input { box-sizing: border-box; width: 100%; margin: 6px 0; padding-top: 16px; padding-bottom: 16px; }
+  #heure { margin: 0; font-variant-numeric: tabular-nums; }
+  #etat { position: fixed; left: 20px; right: 20px; bottom: 12px; margin: 0; text-align: center; background-color: var(--f1000-carte, Canvas); }
+</style>
+</head>
+<body>
+<main>
+  <img class="f1000-logo" src="https://foisx1000.github.io/Charte-graphique/logos/svg/logo-vert-sans-marge.svg" alt="Fois 1000">
+  <h1>Nouvel An</h1>
+
+  <section class="f1000-carte">
+    <h3>Heure du Pi</h3>
+    <p id="heure" class="f1000-texte-mince">--:--:--</p>
+    <p id="date" class="f1000-petit">…</p>
+  </section>
+
+  <section class="f1000-carte">
+    <h3>Vidéos</h3>
+    <button type="button" data-action="countdown" data-confirm="Lancer le décompte maintenant ?">Lancer le décompte</button>
+    <button type="button" data-action="skip" class="f1000-bouton-secondaire">Vidéo suivante</button>
+  </section>
+
+  <section class="f1000-carte">
+    <h3>Message à l'écran</h3>
+    <form id="message">
+      <input id="texte" maxlength="60" placeholder="Bonne année !" autocomplete="off" aria-label="Message">
+      <button>Afficher 10 secondes</button>
+    </form>
+    <button type="button" data-action="clear" class="f1000-bouton-secondaire">Effacer le message</button>
+  </section>
+
+  <section class="f1000-carte">
+    <h3>Répétition</h3>
+    <button type="button" data-action="rehearsal" data-body="4" data-confirm="Faire comme s'il était minuit moins 4 ?" class="f1000-bouton-secondaire">Minuit dans 4 minutes</button>
+    <button type="button" data-action="rehearsal" data-body="0" class="f1000-bouton-secondaire">Annuler la répétition</button>
+  </section>
+
+  <p id="etat" class="f1000-carte" role="status" hidden></p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let gap = null, offset = 0, hideStatus;
+
+function say(text, failed) {
+  const box = $('etat');
+  box.textContent = text;
+  box.classList.toggle('f1000-erreur', !!failed);
+  box.hidden = false;
+  clearTimeout(hideStatus);
+  hideStatus = setTimeout(() => { box.hidden = true; }, 3000);
+}
+
+async function send(action, body = '') {
+  try {
+    const reply = await fetch(action, { method: 'POST', headers: { 'X-Kiosk': '1' }, body });
+    if (!reply.ok) throw new Error(reply.status);
+    say('Envoyé ✓');
+    return true;
+  } catch (error) {
+    say('Le Pi ne répond pas.', true);
+    return false;
+  }
+}
+
+document.querySelectorAll('[data-action]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
+  send(button.dataset.action, button.dataset.body);
+}));
+
+$('message').addEventListener('submit', async event => {
+  event.preventDefault();
+  const text = $('texte').value.trim();
+  if (text && await send('text', text)) $('texte').value = '';
+});
+
+// The Pi's own clock: asked every 10 seconds, ticking in between.
+function tick() {
+  if (gap === null) {
+    $('heure').textContent = '--:--:--';
+    $('date').textContent = 'Le Pi ne répond pas.';
+    return;
+  }
+  const pi = new Date(Date.now() + gap + offset * 60000).toISOString();
+  $('heure').textContent = pi.slice(11, 19);
+  $('date').textContent = pi.slice(0, 10);
+}
+
+async function sync() {
+  try {
+    const reply = await fetch('time');
+    if (!reply.ok) throw new Error(reply.status);
+    const time = await reply.json();
+    gap = time.now - Date.now();
+    offset = time.offset;
+  } catch (error) {
+    gap = null;
+  }
+  tick();
+}
+
+sync();
+setInterval(sync, 10000);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

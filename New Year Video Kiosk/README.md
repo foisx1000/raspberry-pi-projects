@@ -13,7 +13,7 @@ sizes suit 1080p videos.
 2. Install the player and create the media folders.
 
    ```bash
-   sudo apt install vlc netcat-openbsd
+   sudo apt install vlc netcat-openbsd python3
    mkdir -p ~/Videos/Loop ~/Videos/Countdown
    ```
 
@@ -47,5 +47,13 @@ Run these from the same folder on the Pi, including over SSH.
 ./manage.sh stop
 ./manage.sh uninstall               # Stop and remove the boot service
 ```
+
+## Web page
+
+From a phone or a computer on the same Wi-Fi, open
+`http://raspberrypi.local:8080`, or the Pi's address (`hostname -I`) with
+`:8080`. It shows the Pi's time and has buttons for the countdown, the next
+video, a message and a rehearsal. There is no password: anyone on that Wi-Fi
+can use it.
 
 See [AGENTS.md](AGENTS.md) for maintenance notes.

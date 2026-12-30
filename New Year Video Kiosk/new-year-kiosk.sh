@@ -38,7 +38,7 @@ WEB_PORT="8080"  # web page with the buttons, see web-page.py
 
 # --------- NEW YEAR SCHEDULE ----------
 # Midnight is the end of December 31, local time.
-COUNTDOWN_ZERO_AT=39        # second of the countdown video that falls at midnight
+COUNTDOWN_ZERO_AT=60        # second of the countdown video that falls at midnight
 WARNING_MINUTES="10 5 3"    # flashed over the videos, this long before midnight
 WARNING_SECONDS=60          # how long each warning flashes
 WARNING_SUBTITLE="avant minuit"  # small line under each warning

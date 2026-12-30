@@ -22,7 +22,7 @@ sizes suit 1080p videos.
    `videos/countdown/Countdown_and_fireworks.mp4`: MP4 (H.264), 1920x1080,
    30 frames a second at most. Then, at the top of `new-year-kiosk.sh`, set
    `COUNTDOWN_ZERO_AT` to the second of the countdown video where its zero
-   shows (now 39). The paths and warnings are set there too.
+   shows (now 60). The paths and warnings are set there too.
 4. From this folder, install and start. `install` adds VLC and the other
    packages the kiosk needs (Internet needed, several minutes on a Zero) and
    enables playback at boot. Keep the folder in place after installing.
@@ -89,7 +89,7 @@ page should show the right time.
 
 A Pi that restarts without Internet has a wrong time: the countdown then has to
 be started by hand, from the web page or with `./manage.sh countdown`, at the
-moment that puts its zero at midnight (23:59:21 with the zero at second 39).
+moment that puts its zero at midnight (23:59:00 with the zero at second 60).
 
 ## Web page
 

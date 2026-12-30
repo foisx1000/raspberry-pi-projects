@@ -43,8 +43,8 @@ WARNING_MINUTES="10 5 3"    # flashed over the videos, this long before midnight
 WARNING_SECONDS=60          # how long each warning flashes
 WARNING_SUBTITLE="avant minuit"  # small line under each warning
 # Text sizes and heights from the top, in pixels of the video (set for 1080p).
-BIG_TEXT_SIZE=270           # "10 minutes": about as wide as the screen allows
-BIG_TEXT_TOP=320
+BIG_TEXT_SIZE=220           # "10 minutes": bigger makes a Pi Zero stutter more
+BIG_TEXT_TOP=370
 TEXT_SIZE=96                # the line under it, and messages sent by hand
 TEXT_TOP=640
 POLL_INTERVAL="0.5"         # seconds

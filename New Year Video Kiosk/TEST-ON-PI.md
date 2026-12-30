@@ -80,7 +80,8 @@ Last, unplug the Pi and plug it back in: the videos should start by themselves.
 On a phone on the same Wi-Fi, open `http://raspberrypi.local:8080`. If it does
 not open, use the Pi's address (`hostname -I`) with `:8080`. The buttons are in
 French. Check that the time shown is right, then try "Vidéo suivante" (next
-video) and a message with "Afficher 10 secondes" (show for 10 seconds).
+video) and a message with "Afficher 10 secondes" (show for 10 seconds). The
+line under the time says whether the countdown was launched.
 
 ## 6. Tell us
 

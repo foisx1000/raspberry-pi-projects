@@ -23,14 +23,26 @@ def write_control(folder, name, content):
     os.replace(temporary, os.path.join(folder, name))
 
 
-def pi_time():
+def status(countdown_file):
+    """The Pi's clock, and the last countdown the kiosk launched, if any."""
+    try:
+        with open(countdown_file, encoding="utf-8") as file:
+            state, since = file.read().split()
+        countdown = {"state": state, "since": int(since)}
+    except (OSError, ValueError):
+        countdown = None
     now = time.time()
-    return {"now": int(now * 1000), "offset": time.localtime(now).tm_gmtoff // 60}
+    return {
+        "now": int(now * 1000),
+        "offset": time.localtime(now).tm_gmtoff // 60,
+        "countdown": countdown,
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
     timeout = 10
     controls = ""  # folder watched by the kiosk
+    countdown_file = ""  # written by the kiosk
 
     def reply(self, status, kind="text/plain", body=b""):
         self.send_response(status)
@@ -44,8 +56,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             with open(PAGE, "rb") as file:
                 self.reply(200, "text/html", file.read())
-        elif self.path == "/time":
-            self.reply(200, "application/json", json.dumps(pi_time()).encode())
+        elif self.path == "/status":
+            body = json.dumps(status(self.countdown_file)).encode()
+            self.reply(200, "application/json", body)
         else:
             self.reply(404)
 
@@ -79,6 +92,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     Handler.controls = sys.argv[1]
+    Handler.countdown_file = sys.argv[3]
     with ThreadingHTTPServer(("", int(sys.argv[2])), Handler) as server:
         server.serve_forever()
 

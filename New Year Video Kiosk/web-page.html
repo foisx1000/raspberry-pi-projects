@@ -25,6 +25,7 @@
     <h3>Heure du Pi</h3>
     <p id="heure" class="f1000-texte-mince">--:--:--</p>
     <p id="date" class="f1000-petit">…</p>
+    <p id="decompte" role="status"></p>
   </section>
 
   <section class="f1000-carte">
@@ -43,16 +44,16 @@
   </section>
 
   <section class="f1000-carte">
-    <h3>Répétition</h3>
+    <h3>Tests</h3>
     <button type="button" data-action="rehearsal" data-body="4" data-confirm="Faire comme s'il était minuit moins 4 ?" class="f1000-bouton-secondaire">Minuit dans 4 minutes</button>
-    <button type="button" data-action="rehearsal" data-body="0" class="f1000-bouton-secondaire">Annuler la répétition</button>
+    <button type="button" data-action="rehearsal" data-body="0" class="f1000-bouton-secondaire">Annuler le test</button>
   </section>
 
   <p id="etat" class="f1000-carte" role="status" hidden></p>
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let gap = null, offset = 0, hideStatus;
+let gap = null, offset = 0, countdown = null, hideStatus;
 
 function say(text, failed) {
   const box = $('etat');
@@ -86,25 +87,46 @@ $('message').addEventListener('submit', async event => {
   if (text && await send('text', text)) $('texte').value = '';
 });
 
-// The Pi's own clock: asked every 10 seconds, ticking in between.
+// A moment on the Pi's own clock, as "2026-12-31T23:59:21".
+const onThePi = milliseconds => new Date(milliseconds + offset * 60000).toISOString();
+
+function showCountdown() {
+  const line = $('decompte');
+  let text = '', style = '';
+  if (gap !== null && !countdown) {
+    text = 'Décompte pas encore lancé';
+    style = 'f1000-petit';
+  } else if (gap !== null) {
+    const at = onThePi(countdown.since * 1000).slice(11, 16);
+    if (countdown.state === 'playing') { text = 'Décompte en cours, lancé à ' + at; style = 'f1000-accent'; }
+    if (countdown.state === 'done') text = 'Décompte lancé à ' + at + ' (terminé)';
+    if (countdown.state === 'failed') { text = 'Le décompte n\'a pas démarré (' + at + ')'; style = 'f1000-erreur'; }
+  }
+  if (line.textContent !== text) line.textContent = text;
+  line.className = style;
+}
+
 function tick() {
   if (gap === null) {
     $('heure').textContent = '--:--:--';
     $('date').textContent = 'Le Pi ne répond pas.';
-    return;
+  } else {
+    const pi = onThePi(Date.now() + gap);
+    $('heure').textContent = pi.slice(11, 19);
+    $('date').textContent = pi.slice(0, 10);
   }
-  const pi = new Date(Date.now() + gap + offset * 60000).toISOString();
-  $('heure').textContent = pi.slice(11, 19);
-  $('date').textContent = pi.slice(0, 10);
+  showCountdown();
 }
 
+// Asked every 2 seconds; the clock ticks in between.
 async function sync() {
   try {
-    const reply = await fetch('time');
+    const reply = await fetch('status');
     if (!reply.ok) throw new Error(reply.status);
-    const time = await reply.json();
-    gap = time.now - Date.now();
-    offset = time.offset;
+    const state = await reply.json();
+    gap = state.now - Date.now();
+    offset = state.offset;
+    countdown = state.countdown;
   } catch (error) {
     gap = null;
   }
@@ -112,7 +134,7 @@ async function sync() {
 }
 
 sync();
-setInterval(sync, 10000);
+setInterval(sync, 2000);
 setInterval(tick, 1000);
 </script>
 </body>

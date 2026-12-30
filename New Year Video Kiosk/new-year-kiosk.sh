@@ -22,6 +22,7 @@ mkdir -p "$STATE_DIR"
 PLAYLIST_FILE="$STATE_DIR/loop.m3u"
 COUNTDOWN_LINK="$STATE_DIR/countdown_now.mp4"  # shortcut handed to VLC
 VLC_PID_FILE="$STATE_DIR/vlc.pid"
+COUNTDOWN_STATUS="$STATE_DIR/countdown_status"  # shown on the web page
 
 # Marquee file that VLC reads
 MARQ_FILE="$STATE_DIR/marq.txt"
@@ -296,6 +297,12 @@ start_vlc_if_needed() {
   return 1
 }
 
+# For the web page: "playing", "done" or "failed", then when it was launched.
+set_countdown_status() {
+  printf '%s %s\n' "$1" "$2" > "$COUNTDOWN_STATUS.$$"
+  mv -f "$COUNTDOWN_STATUS.$$" "$COUNTDOWN_STATUS"
+}
+
 # ---------- Countdown playback (no stop/clear to avoid console flash) ----------
 # VLC cannot remove one video from its list through this interface. So it is
 # handed a shortcut to the countdown, deleted once it plays: VLC keeps playing
@@ -309,9 +316,10 @@ play_countdown() {
   ln -sf "$COUNTDOWN_VIDEO" "$COUNTDOWN_LINK"
   vlc_rc_quiet "add $COUNTDOWN_LINK"$'\n'"fullscreen on"
 
-  local name="${COUNTDOWN_LINK##*/}" seen=0 asked_at reply position
+  local name="${COUNTDOWN_LINK##*/}" seen=0 result="done" asked_at reply position
   update_clock
   asked_at="$NOW"
+  set_countdown_status playing "$asked_at"
 
   while true; do
     if consume_file "stop"; then panic_stop; fi
@@ -348,6 +356,7 @@ play_countdown() {
       break  # VLC has moved on
     elif (( ! seen && NOW - asked_at > 30 )); then
       log "ERROR: VLC did not start the countdown."
+      result="failed"
       break
     fi
 
@@ -355,6 +364,7 @@ play_countdown() {
   done
 
   rm -f "$COUNTDOWN_LINK"
+  set_countdown_status "$result" "$asked_at"
   log "Countdown over."
 }
 
@@ -367,7 +377,7 @@ start_web_page() {
     log "No python3: the web page is off."
     return 0
   fi
-  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" &
+  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" "$COUNTDOWN_STATUS" &
   WEB_PID=$!
   trap 'kill "$WEB_PID" 2>/dev/null' EXIT
 }
@@ -381,6 +391,7 @@ log "Marquee file:  $MARQ_FILE"
 log "Web page:      port $WEB_PORT"
 
 clear_marq
+rm -f "$COUNTDOWN_STATUS" # not launched yet since this start
 start_web_page
 
 while true; do

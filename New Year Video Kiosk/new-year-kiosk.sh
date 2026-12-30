@@ -438,7 +438,7 @@ start_web_page() {
     log "No python3: the web page is off."
     return 0
   fi
-  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" "$COUNTDOWN_STATUS" "$SCHEDULE_FILE" &
+  python3 "$SCRIPT_DIR/web-page.py" "$CONTROL_DIR" "$WEB_PORT" "$COUNTDOWN_STATUS" "$SCHEDULE_FILE" "$RC_PORT" &
   WEB_PID=$!
   trap 'kill "$WEB_PID" 2>/dev/null' EXIT
 }

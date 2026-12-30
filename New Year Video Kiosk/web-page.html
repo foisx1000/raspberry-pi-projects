@@ -13,6 +13,7 @@
   h3:first-child { margin-top: 0; }
   button, input { box-sizing: border-box; width: 100%; margin: 6px 0; padding-top: 16px; padding-bottom: 16px; }
   #heure { margin: 0; font-variant-numeric: tabular-nums; }
+  #video { overflow-wrap: anywhere; }
   #etat { position: fixed; left: 20px; right: 20px; bottom: 12px; margin: 0; text-align: center; background-color: var(--f1000-carte, Canvas); }
   /* Icons at 20px, one of the sizes of the FOIS 1000 Design System. */
   .icone { width: 20px; height: 20px; flex: none; fill: currentColor; vertical-align: -4px; }
@@ -47,6 +48,7 @@
     <h3>Heure du Pi</h3>
     <p id="heure" class="f1000-texte-mince">--:--:--</p>
     <p id="date" class="f1000-petit">…</p>
+    <p id="video" hidden></p>
     <p id="decompte" role="status"></p>
     <h3 id="minuit" hidden></h3>
     <ul id="suivi"></ul>
@@ -81,7 +83,7 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
-let gap = null, offset = 0, countdown = null, plan = null, hideStatus;
+let gap = null, offset = 0, countdown = null, plan = null, video = null, hideStatus;
 
 function say(text, failed) {
   const box = $('etat');
@@ -131,6 +133,15 @@ function countdownState() {
     if (plan.test || now >= plan.steps[0].at) return 'playing';
   }
   return countdown ? countdown.state : 'idle';
+}
+
+// The countdown reaches VLC under another name, so it has its own label.
+function showVideo() {
+  const line = $('video');
+  const name = countdown && countdown.state === 'playing' ? 'Vidéo du décompte' : video;
+  const text = 'En ce moment : ' + name;
+  line.hidden = gap === null || !name;
+  if (line.textContent !== text) line.textContent = text;
 }
 
 function showCountdown() {
@@ -188,6 +199,7 @@ function tick() {
     $('heure').textContent = pi.slice(11, 19);
     $('date').textContent = pi.slice(0, 10);
   }
+  showVideo();
   showCountdown();
   showPlan();
 }
@@ -201,6 +213,7 @@ async function sync() {
     gap = state.now - Date.now();
     offset = state.offset;
     countdown = state.countdown;
+    video = state.video;
     plan = state.schedule;
   } catch (error) {
     gap = null;

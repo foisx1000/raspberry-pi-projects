@@ -34,6 +34,16 @@ writes the warning or VLC reports the countdown, not when it is seen on the
 TV. The page needs only the Python standard library. Its style and logo load from foisx1000.github.io,
 so it is plain without Internet.
 
+The video's name comes from VLC itself, asked by `web-page.py` only while a page
+is open. VLC's port serves one caller at a time, so the page does not ask during
+the countdown, when the kiosk does. If VLC is too slow to answer, the last name
+stays: it is likely the video causing trouble.
+
+`black-screen.sh` shows an empty virtual terminal behind VLC, so a gap or a video
+the Pi struggles with shows black instead of the console. It hides the problem,
+it does not make the video play. The service runs it as root. Not yet verified
+on a real Pi.
+
 The countdown starts on its own only before midnight: restarting the kiosk in
 that last stretch plays it again, restarting after midnight does not. A
 rehearsal is only held in memory, so a restart ends it.

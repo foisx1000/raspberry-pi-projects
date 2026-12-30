@@ -5,7 +5,10 @@ After=sound.target
 [Service]
 User=pi
 WorkingDirectory=@PROJECT_DIR@
+# "+" runs it as root, "-" lets the kiosk start even if it fails.
+ExecStartPre=+-/bin/bash ./black-screen.sh on
 ExecStart=/bin/bash ./new-year-kiosk.sh
+ExecStopPost=+-/bin/bash ./black-screen.sh off
 Restart=on-failure
 RestartSec=3
 

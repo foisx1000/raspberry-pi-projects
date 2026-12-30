@@ -50,6 +50,9 @@ Run these from the same folder on the Pi, including over SSH.
 ./manage.sh uninstall               # Stop and remove the boot service
 ```
 
+After an update, run `./manage.sh install` then `./manage.sh restart`. If the SD
+card is protected, make it writable first (see below).
+
 ## Party Wi-Fi
 
 The Pi has to know the Wi-Fi of the party place before the SD card is protected.
@@ -95,7 +98,7 @@ moment that puts its zero at midnight (23:59:00 with the zero at second 60).
 
 From a phone or a computer on the same Wi-Fi, open
 `http://raspberrypi.local:8080`, or the Pi's address (`hostname -I`) with
-`:8080`. It shows the Pi's time, whether the countdown is in progress, and a list
+`:8080`. It shows the Pi's time, the video being played, whether the countdown is in progress, and a list
 of what the kiosk did around midnight (each warning, then the countdown). It
 has buttons for the countdown, the next video, a message and a rehearsal
 ("Tests"). There is no password: anyone on that Wi-Fi can use it.

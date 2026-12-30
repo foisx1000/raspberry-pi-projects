@@ -20,7 +20,9 @@ The web page (`web-page.py` and `web-page.html`, started by the kiosk script)
 only writes the same control files as `manage.sh`, so the kiosk logic stays in
 one place. What it shows comes from two files the kiosk writes in
 `~/.kiosk_state`: `countdown_status` and `schedule` (the midnight list, kept
-for 10 minutes after a midnight has passed). A step is ticked when the kiosk
+for 10 minutes after a midnight has passed; a new list clears the old countdown
+status). The countdown line is "in progress" from the start of a test, or the
+first real warning, until the countdown video ends. A step is ticked when the kiosk
 writes the warning or VLC reports the countdown, not when it is seen on the
 TV. The page needs only the Python standard library. Its style and logo load from foisx1000.github.io,
 so it is plain without Internet.

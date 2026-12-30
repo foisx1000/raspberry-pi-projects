@@ -57,23 +57,22 @@ Let a few videos play, full screen. Are they smooth?
 Then start a stopwatch as you run:
 
 ```bash
-bash manage.sh rehearsal 4     # pretends midnight is in 4 minutes
+bash manage.sh rehearsal       # pretends midnight is in 11 minutes
 ```
 
 | Stopwatch | You should see |
 |---|---|
-| 1:00 to 2:00 | "3 minutes" flashing, big, with "avant minuit" under it |
-| about 3:20 | the countdown starts by itself |
-| 4:00 | the zero of the countdown (note how early or late it is) |
-| about 8:10 | with last year's countdown, the regular videos come back, without it |
+| 1:00 to 2:00 | "10 minutes" flashing, big, with "avant minuit" under it |
+| 6:00 to 7:00 | "5 minutes" |
+| 8:00 to 9:00 | "3 minutes" |
+| about 10:20 | the countdown starts by itself |
+| 11:00 | the zero of the countdown (note how early or late it is) |
+| about 15:10 | with last year's countdown, the regular videos come back, without it |
 
 While it runs, watch for: stutter (mostly while the text flashes), text that is
 cut off, a black screen or the text console between videos.
 
 Last, unplug the Pi and plug it back in: the videos should start by themselves.
-
-`bash manage.sh rehearsal` runs the whole 11 minutes, with "10 minutes" and
-"5 minutes" too.
 
 ## 5. The web page
 

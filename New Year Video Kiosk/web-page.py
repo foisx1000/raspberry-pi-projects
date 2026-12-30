@@ -97,7 +97,7 @@ class Handler(BaseHTTPRequestHandler):
             content = ""
         elif action == "text" and body:
             content = body.replace("%", "%%")  # VLC reads % as a date code
-        elif action == "rehearsal" and body in ("0", "4", "11"):
+        elif action == "rehearsal" and body in ("0", "11"):
             content = body
         else:
             return self.reply(400)

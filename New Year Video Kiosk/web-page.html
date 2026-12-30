@@ -73,7 +73,6 @@
 
   <section class="f1000-carte">
     <h3>Tests</h3>
-    <button type="button" data-action="rehearsal" data-body="4" data-confirm="Faire comme s'il était minuit moins 4 ?" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-clock"></use></svg>Minuit dans 4 minutes</button>
     <button type="button" data-action="rehearsal" data-body="11" data-confirm="Faire comme s'il était minuit moins 11 ?" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-clock"></use></svg>Test complet (11 min)</button>
     <button type="button" data-action="rehearsal" data-body="0" class="f1000-bouton-secondaire"><svg class="icone" aria-hidden="true"><use href="#i-undo"></use></svg>Annuler le test</button>
   </section>
@@ -120,18 +119,28 @@ $('message').addEventListener('submit', async event => {
 const onThePi = milliseconds => new Date(milliseconds + offset * 60000).toISOString();
 const timeOnThePi = seconds => onThePi(seconds * 1000).slice(11, 19);
 
+// The countdown as a whole: from the start of a test, or the first warning on
+// the real night, to the end of the countdown video.
+function countdownState() {
+  if (countdown && countdown.state === 'playing') return 'playing';
+  const video = plan && plan.steps.find(step => step.name === 'video');
+  const now = (Date.now() + gap) / 1000;
+  if (video) {
+    if (video.done > 0) return 'done';
+    if (video.done === 0 && now > video.at + 10) return 'failed';
+    if (plan.test || now >= plan.steps[0].at) return 'playing';
+  }
+  return countdown ? countdown.state : 'idle';
+}
+
 function showCountdown() {
   const line = $('decompte');
-  let text = '', style = '';
-  if (gap !== null && !countdown) {
-    text = 'Décompte pas encore lancé';
-    style = 'f1000-petit';
-  } else if (gap !== null) {
-    const at = timeOnThePi(countdown.since).slice(0, 5);
-    if (countdown.state === 'playing') { text = 'Décompte en cours, lancé à ' + at; style = 'f1000-accent'; }
-    if (countdown.state === 'done') text = 'Décompte lancé à ' + at + ' (terminé)';
-    if (countdown.state === 'failed') { text = 'Le décompte n\'a pas démarré (' + at + ')'; style = 'f1000-erreur'; }
-  }
+  const [text, style] = gap === null ? ['', ''] : {
+    idle: ['Décompte pas encore lancé', 'f1000-petit'],
+    playing: ['Décompte en cours', 'f1000-accent'],
+    done: ['Décompte terminé', ''],
+    failed: ['Le décompte n\'a pas démarré', 'f1000-erreur'],
+  }[countdownState()];
   if (line.textContent !== text) line.textContent = text;
   line.className = style;
 }

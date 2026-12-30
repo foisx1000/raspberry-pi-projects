@@ -242,6 +242,8 @@ refresh_schedule() {
   done
   add_step video $(( MIDNIGHT - COUNTDOWN_ZERO_AT )) "$COUNTDOWN_ZERO_AT"
   write_schedule "$SCHEDULE_KIND"
+  # With a new list, forget the last countdown unless it is still on screen.
+  [[ "$(cat "$COUNTDOWN_STATUS" 2>/dev/null)" == playing* ]] || rm -f "$COUNTDOWN_STATUS"
 }
 
 mark_step() { # usage: mark_step NAME

@@ -10,10 +10,9 @@ sizes suit 1080p videos.
 
 1. Connect a screen and sign in as `pi` on Raspberry Pi OS. Check the clock
    and time zone with `timedatectl`.
-2. Install the player and create the media folders.
+2. Create the media folders.
 
    ```bash
-   sudo apt install vlc netcat-openbsd python3
    mkdir -p ~/Videos/Loop ~/Videos/Countdown
    ```
 
@@ -21,8 +20,9 @@ sizes suit 1080p videos.
    `~/Videos/Countdown/Countdown_and_fireworks.mp4`. Then, at the top of
    `new-year-kiosk.sh`, set `COUNTDOWN_ZERO_AT` to the second of that video
    where its zero shows (now 39). The paths and warnings are set there too.
-4. From this folder, enable playback at boot and start it now. Keep the
-   folder in place after installing.
+4. From this folder, install and start. `install` adds VLC and the other
+   packages the kiosk needs (Internet needed, several minutes on a Zero) and
+   enables playback at boot. Keep the folder in place after installing.
 
    ```bash
    chmod +x manage.sh

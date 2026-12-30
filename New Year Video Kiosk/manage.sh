@@ -9,9 +9,25 @@ command_name=${1:-}
 
 case "$command_name" in
     install)
-        if ! command -v cvlc >/dev/null || ! command -v nc >/dev/null; then
-            echo "Run sudo apt install vlc netcat-openbsd" >&2
+        # A protected card forgets what is installed at the next restart.
+        if command -v raspi-config >/dev/null && [[ "$(findmnt -n -o FSTYPE /)" == overlay ]]; then
+            echo "The SD card is protected. Run ./manage.sh writable, then sudo reboot, and install again." >&2
             exit 1
+        fi
+        # Only ask apt for what is missing, so installing again needs no Internet.
+        # The font is the one of the messages on screen.
+        missing=()
+        for package in vlc netcat-openbsd python3 fonts-dejavu-core; do
+            state=$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)
+            [[ "$state" == *"ok installed"* ]] || missing+=("$package")
+        done
+        if (( ${#missing[@]} )); then
+            echo "Installing ${missing[*]} (several minutes on a Zero)..."
+            sudo apt-get update || true
+            if ! sudo apt-get install -y "${missing[@]}"; then
+                echo "Could not install ${missing[*]}. Connect the Pi to the Internet and try again." >&2
+                exit 1
+            fi
         fi
         # systemd expands percent specifiers even in directory names.
         directory=${project_dir//%/%%}

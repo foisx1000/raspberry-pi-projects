@@ -12,6 +12,11 @@ it once it plays. VLC skips that dead entry if its random order comes back to
 it, and the order is never restarted. Keep the countdown outside the shuffled
 video folder.
 
+`manage.sh install` asks apt only for the packages that are missing, so
+installing again works without Internet. It refuses on a protected card, which
+would forget everything at the next restart. The package installation has been
+tried with stand-ins only, not on a real Pi.
+
 The warnings use two VLC marquees, one per line, because VLC reads only the
 first line of a marquee file. Their sizes and positions are in pixels of the
 video. Messages sent by hand use the small one.

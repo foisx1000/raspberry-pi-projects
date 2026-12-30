@@ -15,12 +15,12 @@ the fake one cannot: smooth playback, the TV, the clock and the start at boot.
 
 ```bash
 sudo apt update
-sudo apt install -y git vlc netcat-openbsd python3
+sudo apt install -y git
 git clone -b NYE-2027 https://github.com/foisx1000/raspberry-pi-projects.git
 cd "raspberry-pi-projects/New Year Video Kiosk"
 ```
 
-Installing VLC takes a while on a Zero. If the repository is already on the Pi:
+If the repository is already on the Pi:
 `git fetch && git switch NYE-2027 && git pull`.
 
 ## 2. Copy the videos from the Drive
@@ -47,7 +47,7 @@ scp *.mp4 pi@raspberrypi.local:Videos/Loop/
 ```bash
 sudo timedatectl set-timezone America/Toronto
 timedatectl                 # "System clock synchronized: yes"
-bash manage.sh install
+bash manage.sh install      # adds VLC and the rest: several minutes on a Zero
 bash manage.sh start
 ```
 
@@ -145,5 +145,6 @@ will fall at midnight: at 23:59:21 with last year's video.
 - After unplugging the protected Pi, did the videos and the right time come back?
 - Then copy what these print: `bash manage.sh status` and `bash manage.sh log`
 
-After a change on our side: `git pull && bash manage.sh restart` (if the card is
-protected, follow the steps under 7).
+After a change on our side: `git pull`, `bash manage.sh install`, then
+`bash manage.sh restart`. If the card is protected, run `bash manage.sh writable`
+and `sudo reboot` first, and protect it again afterwards (step 7).
